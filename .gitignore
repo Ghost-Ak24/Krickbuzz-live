@@ -1,0 +1,30 @@
+# Local credentials, including nested service environments
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+# Java and JS outputs
+target/
+.gradle/
+build/
+node_modules/
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.class
+*.log
+# Local state
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+mysql-data/
+redis-data/
+tmp/
