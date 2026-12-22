@@ -1,5 +1,7 @@
 # HTTP contract
 
+Phase 6 verifies the routes below. Readiness is loopback-only and blocked at the proxy. Unconfigured push key and subscription creation return 503. Invalid numeric query and path parameters return 400. Local MOCK moderation uses test vocabulary only. Never use it for public moderation.
+
 The supplied paths, methods and explicitly marked fields are required. All other details including statuses except mandated 422 and 429, auth defaults and extensions are proposed. Substitute demo for :id. JSON UTF-8, camelCase, UTC ISO 8601 timestamps, integer IDs and counts within browser safe range. Over and innings numbers start at 1. Sequence 0 means no balls seen. Requests reject unknown properties. No secrets in URLs. Use Authorization Bearer JWT on protected routes. ADMIN inherits FAN actions.
 
 ## Required routes

@@ -1,6 +1,6 @@
 # Krikbuzz Live • GitHub Copilot
 
-Planning only until developer review. Do not install, scaffold, implement, commit or push in this phase. The developer reviews, tests and pushes manually. Never push automatically.
+Phase 3 covers shared backend scaffolding and verification only. Leave domain and frontend work for later assignments. The developer reviews, tests and pushes manually. Never push automatically.
 
 ## Shared source of truth
 

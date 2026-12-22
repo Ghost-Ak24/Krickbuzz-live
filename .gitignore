@@ -8,7 +8,9 @@
 *.jks
 secrets/
 # Java and JS outputs
+.tools/
 target/
+backend/target-*/
 .gradle/
 build/
 node_modules/

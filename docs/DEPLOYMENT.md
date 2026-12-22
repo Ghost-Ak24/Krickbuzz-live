@@ -1,18 +1,75 @@
-# Proposed runbook
+# Windows local runbook
 
-These steps are for the future implementation. There is no runnable stack in the planning phase.
+## Local backend setup
 
-## Local setup
+Start Docker Desktop and wait for its engine. Docker runs MySQL and Redis in Linux containers. No native installations are needed. Java runs on Windows. Open PowerShell.
 
-1. Use Git, Docker with Compose v2 and a free port 8080. For native development use Java 21, the planned Maven wrapper and a Node LTS version pinned with the frontend lockfile.
-2. In PowerShell at repo root run `if (!(Test-Path .env)) { Copy-Item .env.example .env }`. Compare key names with [.env.example](../.env.example) and fill missing settings privately. Verify `git check-ignore .env`. Never paste expanded configuration or secrets in logs, screenshots or commits.
-3. Use separate random MySQL root, application and Redis passwords. Map MYSQL_USERNAME to the MySQL container user setting. Keep root credentials out of app containers. Use mysql and redis service DNS inside Compose. Both nodes need the same JWT_SECRET, base64 of at least 32 random bytes. Optional bootstrap email and password must be configured together. Remove bootstrap inputs after creation. Reject missing required secrets at startup.
-4. Set AI_MODE=MOCK for local development, automated tests and load runs. Leave AI_EXTERNAL_ENABLED=false, daily caps zero and provider credentials empty. No external AI calls in routine development without explicit developer approval. See the activation checklist below.
-5. Set PUBLIC_ORIGIN exactly to the browser origin. Generate a persistent VAPID pair and contact subject for push. Only expose the public key. Keep credentials out of Vite variables. Missing push configuration should show an unavailable state. Use localhost for development and HTTPS for remote device tests.
-6. Once backend sources exist run `docker compose up --build -d api-a api-b gateway`, then `docker compose ps`. Both APIs depend on mysql and redis with named volumes for persistence. Wait for DB health and serialized Flyway completion. Both JVMs share one image. The gateway balances /api and /ws with upgrade headers, socket buffering disabled and idle timeout above heartbeat. Backend startup must not depend on a frontend build.
-7. Check `Invoke-RestMethod http://localhost:8080/api/health` and `Invoke-RestMethod http://localhost:8080/api/matches/demo/balls?since=0`. Confirm advancing sequence, both node readiness, FAN signup, prediction, moderated chat, a verified answer and a late commentary line. Run [tests](TESTING.md). Record [gate B](TASKS.md) before starting frontend work. Once F is implemented, run `docker compose up --build -d` including the web service behind the gateway. Stop with `docker compose down`. Preserve volumes for archive and replay.
+```powershell
+Set-Location D:\Krikbuzz-Live
+$env:Path = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin;$env:Path"
+docker version
+docker compose version
+Get-NetTCPConnection -State Listen | Where-Object LocalPort -in 3306,3307,6379,8080
+```
 
-## Activation checklist
+Docker version should show a server. Port 3306 was occupied here. MySQL maps 127.0.0.1:3307 to container port 3306. Redis maps 127.0.0.1:6379 to 6379. For conflicts set a free MYSQL_PORT or REDIS_PORT in the same terminal before starting Compose and Java.
+
+Keep the existing ignored .env. Only on a fresh checkout run `if (!(Test-Path .env)) { Copy-Item .env.example .env }` and set a private MYSQL_PASSWORD. Use unquoted KEY=value lines compatible with Compose and Java properties. Avoid dollar signs, backslashes and inline comments in local values. Never share expanded Compose config. The local Spring profile loads ../.env relative to backend. Process environment variables take precedence.
+
+- MYSQL_DATABASE defaults to krikbuzz. MYSQL_APP_USER defaults to krikbuzz so legacy MYSQL_USERNAME=root cannot make the application a root client. MYSQL_ROOT_PASSWORD is optional, generated privately if omitted. Accounts initialize only on first boot. Changing .env later cannot reset an existing volume's passwords.
+- MYSQL_HOST and REDIS_HOST default to 127.0.0.1. REDIS_PASSWORD is optional on local loopback. SERVER_PORT defaults to 8080. CORS_ALLOWED_ORIGINS accepts comma-separated exact origins, default http://localhost:5173.
+- JWT_SECRET must encode at least 32 random bytes in base64. The local profile also accepts legacy raw values of at least 32 bytes. Keep it private. ADMIN_EMAIL and ADMIN_PASSWORD are optional first-start inputs. A matching FAN cannot be elevated by bootstrap.
+- Local development uses MOCK. The push adapter requires VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT and a separate PUSH_STORAGE_KEY (32 random bytes encoded as base64) for encrypted endpoints and auth material. Keep keys stable across nodes. Leave unset during local testing.
+
+## Start and verify
+
+```powershell
+docker compose config --quiet
+docker compose up -d --wait
+docker compose ps
+```
+
+The first start downloads images. Both services should show healthy. MySQL runs SELECT 1 with the app account. Redis checks PONG. MySQL data persists in the Compose mysql-data volume.
+
+This machine has a local Java 21 copy under ignored .tools. On another machine set JAVA_HOME to the installed JDK 21 instead. Maven Wrapper supplies Maven.
+
+```powershell
+$env:JAVA_HOME = (Get-ChildItem .tools -Directory -Filter 'jdk-21*' | Select-Object -First 1).FullName
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+$env:MAVEN_OPTS = "-Dmaven.repo.local=$PWD\.tools\repository"
+Set-Location backend
+java -version
+$env:AI_MODE='MOCK'
+$env:AI_EXTERNAL_ENABLED='false'
+.\mvnw.cmd "-Dinfra=true" verify
+java -jar target/live-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
+```
+
+In a second PowerShell window run `curl.exe -i http://127.0.0.1:8080/api/health`. Expect HTTP 200 and exactly `{"status":"ok"}`. This is liveness only. The infra test verifies JDBC, Flyway history and Redis PING. Local startup and the infra test apply V1–V5 automatically to the configured database. Confirm the destination before running. See [migration checks](TESTING.md) for a separate disposable test. For isolated tests without Docker run `.\mvnw.cmd test` in backend. To run directly from source use `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"`.
+
+## Stop and troubleshoot
+
+Press Ctrl+C in the app terminal, then run `Set-Location ..` and `docker compose stop`. Restart from the root with `docker compose up -d --wait`. Avoid volume removal, prune or factory reset. If Docker reports storage errors, check free space on the Windows drive hosting Docker, then restart Docker Desktop when other workloads are idle. If an account check fails, verify the original credentials.
+
+## Two-node MOCK backend
+
+Build the JAR using the steps above. Stop the host JVM first. In a PowerShell window at the root, set COMPOSE_JWT_SECRET privately or generate a temporary one for this session. The example below uses an isolated Compose project. It leaves the normal developer MySQL and Redis alone. Recreating nodes with a new key invalidates old sign-ins.
+
+```powershell
+$env:MYSQL_PORT='13308'
+$env:REDIS_PORT='16379'
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$env:COMPOSE_JWT_SECRET=[Convert]::ToBase64String($bytes)
+$stack = @('-p','krikbuzz-phase5','-f','docker-compose.yml','-f','infra/compose-backend.yml')
+docker compose @stack up -d --build
+docker compose @stack ps
+curl.exe http://127.0.0.1:8080/api/matches
+```
+
+Allow both JVMs time to start after MySQL is healthy. Nginx on 8080 balances both API and WebSocket traffic. Direct ports 8081 and 8082 support cross-node checks. Only loopback ports are published. The overlay forces MOCK, disables external AI and receives no xAI or push keys. Optional COMPOSE_ADMIN_EMAIL and COMPOSE_ADMIN_PASSWORD are for a private admin fixture. Stop this stack with `docker compose @stack stop` in the same window. Close that window before using normal developer ports again.
+
+## Future deployment and AI activation
 
 - HYBRID is the runtime default. Activate the reviewed versioned catalog once. Verify all nine outcome pools and recent-use exclusions. Keep template generation out of startup and load runs.
 - Before any development call obtain developer approval for client, model, duration, attempt cap and data sent. This includes online template generation. Use private XAI_COMMENTARY_API_KEY, XAI_QA_API_KEY and XAI_MODERATION_API_KEY with corresponding model settings for approved clients only. Never enable MOCK moderation on a public deployment.

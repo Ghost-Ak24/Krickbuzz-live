@@ -1,5 +1,7 @@
 # Native WebSocket contract
 
+The handler validates the cursor and match on socket establishment and closes invalid requests with 1008. It limits outstanding registrations to 512 per JVM, returning 1013 on overload. This is separate from the 512 pending frames per connection. It initializes each room on first registration, with a single dispatcher serializing short registration and drain operations. Each session's virtual-thread writer consumes its immutable replay before the pending queue. No other thread writes application messages to that socket.
+
 Required route `/ws?matchId=demo&since=41` with public match ID and last received sequence. Each delivery is one text JSON object requiring type ball and integer seq. Replay all greater sequences in ascending order before live. All extra fields, other events and the following protocol details are proposed. Use wss in production, validate Origin and match before upgrade. Public read-only channel, no bearer query strings or STOMP.
 
 ## Example frame
@@ -33,7 +35,7 @@ Every frame carries type and matchId. Nested shapes follow [HTTP](API_CONTRACT.m
 
 ## Race-free handoff
 
-1. Each instance runs one serialized dispatcher per match. At startup initialize its event cursor from committed last_event_id before accepting sockets. Subscribe to Redis channel krikbuzz.demo carrying highest committed event ID as a hint. Poll MySQL every 200 ms even without hints. Drain events by event_id ascending in bounded batches. Ignore stale hints, never skip to a hinted ID.
+1. Each instance tracks a committed last_event_id per active room. Subscribe to Redis channel krikbuzz.demo carrying committed event IDs as hints. Poll MySQL every 200 ms for active rooms even without hints. Drain events by event_id ascending in bounded batches. Ignore stale hints, never skip to a hinted ID.
 2. Serialize registration on this dispatcher. In one short primary DB snapshot capture H = last_seq and E = last_event_id. Validate 0 ≤ since ≤ H. Register a replaying session with floor E before releasing dispatcher. Events already dispatched are covered by the snapshot. Any undrained event ≤ E is ignored for this session. All events > E enter its ordered pending buffer.
 3. A separate replay reader streams immutable balls since < seq ≤ H in ascending keyset pages of 256 through a single serialized session writer with backpressure. No long DB transaction. Send ready(H) after the final replay ball. Atomically on the dispatcher splice pending frames after ready and switch to live. All subsequent frames use that same writer. Never broadcast directly from the scheduler or Redis callback.
 4. Maintain last enqueued ball sequence per session. Suppress older duplicates. On a forward gap pause that session and fetch missing balls before the higher one. No concurrent sends. Bound pending plus outbound backlog, initially 512 frames per session. Close a persistently slow client with 1013 and resume from last applied seq. Isolate slow sockets from dispatch and DB threads.

@@ -1,0 +1,5 @@
+spring.config.import: optional:file:../.env[.properties]
+app.ai.mode: ${AI_MODE:MOCK}
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8080}

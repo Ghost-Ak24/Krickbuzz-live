@@ -1,14 +1,39 @@
 # Progress index
 
-Planning baseline awaiting review. No implementation, migration, test run or deployment has occurred. This index is intentionally stable. [Tasks](TASKS.md) defines dependencies and sole writers.
+## Phase 7 · Frontend integrated
 
-| Work | Baseline | Future owner log |
+2026-12-22 UTC · React dashboard connected to the approved backend in MOCK mode. Production build, four unit checks and ten Chrome tests passed. [Frontend handoff](progress/frontend.md) lists device checks still open. [Local setup](../frontend/README.md) uses the existing JAR.
+
+## Phase 6 · Backend Gate B passed
+
+2026-12-22 UTC · All 53 backend tests passed across the combined and isolated suites. REST, native sockets, recovery and two-node load checks passed with MOCK AI. All 50 clients received all 297 deliveries across a rollover. Worst measured latency including clock uncertainty was 480 ms. See [candidate and measurements](progress/1-engine.md) and [verification commands](TESTING.md). Both verification stacks are stopped. Developer MySQL and Redis remain healthy.
+
+## Phase 5 parallel backend
+
+All three agents have integrated their backend modules. [Run locally](DEPLOYMENT.md) in MOCK mode. Verification is recorded in the owner logs below. The backend gate remains separate from this implementation checkpoint.
+
+## Phase 4 shared schema and interfaces verified
+
+[Agent 1 checkpoint](progress/1-engine.md) records V1–V5, shared ports, verification and remaining work. Agents 2 and 3 can build against these types with test doubles. Gate B remains pending.
+
+## Phase 3 foundation verified
+
+2026-12-22 10:58 UTC · Codex · Shared scaffolding complete. [Tasks](TASKS.md) defines sole writers. This is a foundation checkpoint only. Gate B remains blocked.
+
+- Created backend/pom.xml, Maven Wrapper scripts and properties, KrikbuzzApplication, HealthController, SecurityConfiguration, ApiError, ApiExceptionHandler, seven package descriptors, local and base YAML, Flyway directory, test profile and FoundationTest, InfrastructureTest and ApiExceptionHandlerTest. Added docker-compose.yml. Updated environment example, ignore rules, agent instructions and runbooks.
+- Docker Desktop 29.10.2 engine, Compose v5.8.1. Port 3306 occupied, project uses 127.0.0.1:3307 and Redis 6379. After C: filled, recovered Docker via WSL restart and pinned MySQL 8.4.8 because the first image had an empty entrypoint. Reused the named volume. Both services healthy. No database or volume removal.
+- Generated Maven Wrapper with Maven Wrapper Plugin 3.3.4 (only-script). Verified Temurin 21 locally. Ran docker compose config --quiet, pull, up -d --wait and ps. Maven Wrapper verify with -Dinfra=true passed all seven tests, zero skipped. JDBC SELECT 1, Flyway history creation and validation, and Redis PING passed. Packaged JAR with local profile returned HTTP 200 and exact {"status":"ok"} via curl.exe. Verification JVM stopped. Compose services left running. No AI client or external AI calls.
+- [Local commands](DEPLOYMENT.md) use the ignored D: tool cache. The original .env and existing Git index were preserved. Next work after review is interface freeze and remaining 1A schemas, ports and harness. No domain migration or feature work started.
+
+## Module checkpoints
+
+| Work | Status | Owner log |
 |---|---|---|
-| 1A–1B | Pending | docs/progress/1-engine.md |
-| 2A–2B | Pending | docs/progress/2-identity.md |
-| 3A–3B | Pending | docs/progress/3-ai.md |
-| B backend integration and contracts | Blocked on all three owners | docs/progress/1-engine.md |
-| F frontend | Blocked on B | docs/progress/frontend.md |
+| 1A–1B | Simulator, Redis, events, native sockets and server push implemented | [Agent 1](progress/1-engine.md) |
+| 2A–2B | Auth, role checks, picks and rankings implemented | [Agent 2](progress/2-identity.md) |
+| 3A–3B | Catalog, modes, job workers, Q&A and chat implemented | [Agent 3](progress/3-ai.md) |
+| B backend integration and contracts | Passed for the recorded candidate | [Combined evidence](progress/1-engine.md) |
+| F frontend | Automated checks passed, manual device validation remains | [Frontend](progress/frontend.md) |
 | R release | Blocked on F | docs/progress/1-engine.md |
 
 Create only your own log when your phase starts. Agents 2 and 3 link their module evidence to Agent 1 for B. Record B as passed only with the [required evidence](TASKS.md). No frontend work while B is pending.

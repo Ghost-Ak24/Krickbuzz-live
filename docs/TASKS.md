@@ -1,6 +1,6 @@
 # Backend-first delivery plan
 
-Planning only. After developer review, freeze the REST and WebSocket contracts and agree on module interfaces. Start with exactly three backend owners. No frontend scaffolding, React fixtures, components or browser implementation until gate B passes. The three-day schedule is a target. If backend verification slips, move frontend start with it.
+Phase 7 follows the approved backend gate. The frontend owner maintains frontend/ and [the browser handoff](progress/frontend.md). See [owner checkpoints](PROGRESS.md) for measured results.
 
 ## Exclusive ownership
 
@@ -8,11 +8,11 @@ Java packages below are relative to backend/src/main/java/in/krikbuzz/live. Each
 
 | Owner | Paths and responsibilities | Checkpoint |
 |---|---|---|
-| 1 | backend build, wrapper, entry point, bootstrap, shared, match, realtime, redis and push packages, all backend resources including Flyway and configuration, compose.yaml, infra/, .env.example, tests/ws and shared integration harness | docs/progress/1-engine.md |
+| 1 | backend build, wrapper, entry point, bootstrap, shared, match, realtime, redis and push packages, all backend resources including Flyway and configuration, docker-compose.yml, infra/, .env.example, tests/ws and shared integration harness | docs/progress/1-engine.md |
 | 2 | identity and prediction packages, Spring Security configuration, account and prediction tests | docs/progress/2-identity.md |
 | 3 | ai and chat packages, provider doubles, job runner, commentary catalog under ai/catalog, moderation and chat tests | docs/progress/3-ai.md |
 
-Agent 1 alone edits migrations, shared ports, Redis scripts and shared build files. Agents 2 and 3 supply schema and dependency requests once at kickoff. Agent 3 supplies reviewed template data for Agent 1 to import. Developer owns shared plans and resolves contract changes. Do not duplicate shared clients, DTOs, test infrastructure or logs.
+Agent 1 alone edits all migration files under backend/src/main/resources/db/migration (V1 through V5 and later), regardless of feature. Agent 1 owns the shared Spring test profiles and bootstrap/shared tests. Agent 2 exclusively maintains identity/SecurityConfiguration.java including its CORS filter. Agent 1 alone edits shared configuration, shared ports, Redis scripts and shared build files. Agents 2 and 3 supply schema and dependency requests once at kickoff. Agent 3 supplies reviewed template data for Agent 1 to import. Developer owns shared plans and resolves contract changes. Do not duplicate shared clients, DTOs, test infrastructure or logs.
 
 ## Dependencies and acceptance
 

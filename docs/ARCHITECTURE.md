@@ -1,4 +1,30 @@
-# Proposed architecture
+# Architecture
+
+## Phase 5 shared contracts
+
+All ports and transport records are in [in.krikbuzz.live.shared](../backend/src/main/java/in/krikbuzz/live/shared). The adapters below are active outside the test profile. Scheduling uses separate worker pools for the simulator, asynchronous jobs and live distribution.
+
+| Type | Implementer | Usage |
+|---|---|---|
+| CurrentUser | 2 | Authenticated principal and role for protected actions. Reject missing authentication. |
+| OverSettlement | 2 | Called by 1 inside the tick transaction after the ball event. Includes partial overs and innings-end voiding. |
+| ScorecardQuery | 1 | Consistent current or archived projections, ball by sequence and most recent closed over through a supplied watermark. Actor IDs map to seeded roster IDs. |
+| LiveEvent and EventWriter | 1 | All writers use the typed frames. Persist their exact JSON, including type and matchId, within a locked mutation. Derive event kind from type. Reserve ready for session transport. |
+| ChatWindow | 1 | Agent 3 admits only zero delay. Positive duration means 429 with ceiling seconds. Unavailable limiter means 503. |
+| JobQueue | 3 | Agent 1 enqueues a unique match, sequence and kind in the ball transaction. |
+| JobHandler | 3 for AI, 1 for PUSH | Agent 3 runs prepare outside locks. Acquire match then job and verify the active lease before invoking Completion.persist and marking DONE atomically. |
+
+Use one-based innings and overs. Wire nullability follows the [HTTP contract](API_CONTRACT.md). Treat returned lists as read-only. Summary sources exclude HYBRID. For missing adapters use test doubles in the consuming module only.
+
+## Backend implementation
+
+The entry point is in.krikbuzz.live.KrikbuzzApplication with a UTC Clock. bootstrap provides liveness, readiness and scheduling. identity uses Spring Security Resource Server, Nimbus JWT and JPA accounts. JdbcTemplate implements the explicit locking and projection queries within Spring-managed transactions. shared provides the API error envelope and module contracts.
+
+The [Maven build](../backend/pom.xml) targets Java 21 with Spring Boot 3.5.13, Maven 3.9.11 via Wrapper 3.3.4, Web MVC, WebSocket, Data JPA, Security, Validation, Data Redis, Actuator, MySQL Connector/J, Flyway core and MySQL, Boot Test and Security Test. GrokGateway uses the JDK HTTP client. Web Push uses web-push, Bouncy Castle and jose4j with redirects disabled.
+
+Public and protected routes follow the [API matrix](API_CONTRACT.md). CORS reads a comma-separated origin list. Common errors carry error.code, error.message and error.requestId. Jackson, JDBC, the database session and Hibernate use UTC. See [local setup](DEPLOYMENT.md).
+
+## Planned architecture
 
 ## Runtime and ownership
 

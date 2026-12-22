@@ -1,0 +1,9 @@
+spring:
+  autoconfigure.exclude:
+    - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+    - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+  flyway.enabled: false
+server.port: 0
+app.ai.mode: MOCK
+app.simulation.enabled: false
+app.cors.origins: http://localhost:5173

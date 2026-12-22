@@ -1,0 +1,40 @@
+name: krikbuzz-live
+services:
+  mysql:
+    image: mysql:8.4.8
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-krikbuzz}
+      MYSQL_USER: ${MYSQL_APP_USER:-krikbuzz}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+      TZ: UTC
+    # Generate a private root password on first initialization without logging it.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export MYSQL_ROOT_PASSWORD="$${MYSQL_ROOT_PASSWORD:-$$(cat /proc/sys/kernel/random/uuid)}"
+        exec docker-entrypoint.sh mysqld
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 25s
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command: ["sh", "-ec", 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+volumes:
+  mysql-data:

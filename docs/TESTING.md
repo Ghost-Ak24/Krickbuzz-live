@@ -1,6 +1,59 @@
 # Verification plan
 
-All checks are planned. No measurements yet. Use JUnit 5 and Mockito for units with deterministic draws and clocks. Use real disposable MySQL and Redis with Flyway and two Spring processes for integration. Use mock AI providers for every automated and load run. Force MOCK in routine test profiles, omit real keys and deny external egress. Exercise HYBRID and FULL_AI routing only through injected local fakes with outbound access blocked. Keep any developer-approved manual live demonstration separate from verification. Run `./mvnw.cmd verify` in backend after implementation. Agent 1 supplies tests/ws, combined integration harness and backend gate report. Run frontend commands `npm ci`, `npm test` and `npm run build` only after B and frontend implementation.
+## Phase 7 frontend
+
+Use the [isolated browser fixture](../frontend/README.md) with the existing Gate B JAR. See [U1–U4 evidence](progress/frontend.md) for the automated results and remaining device checks.
+
+## Phase 6 Gate B reproduction
+
+Run in PowerShell with Node 22, Docker Compose, Maven Wrapper and JDK 21 as described in [deployment](DEPLOYMENT.md). Use a new shell for each isolated project. Only disposable fixture containers are stopped or interrupted. No external providers are needed. Use MOCK throughout. Fake transport unit tests deliberately exercise the live-mode decision paths without networking.
+
+1. From backend run `.\mvnw.cmd "-Dbuild.dir=target-gate" -DskipTests package`. This compiles CommitBarrier in test-classes only. Record the candidate with `Get-FileHash target-gate/*.jar`. The probe is never included in the application JAR.
+2. Run the migration procedure below with the Maven command `.\mvnw.cmd "-Dbuild.dir=target-verify" "-Dinfra=true" "-Dtest=!AiRaceTest,!TwoNodePredictionTest" verify`. The two excluded classes require independent scratch databases. Run both separately using [Agent 2's script](progress/2-identity.md) and [Agent 3's instructions](progress/3-ai.md).
+3. Use the two-node instructions in [deployment](DEPLOYMENT.md) with project name krikbuzz-gate6, BACKEND_BUILD_DIR=target-gate and GATE_METRICS=true. Run `node tests/ws/load.mjs 50 600 60` from the repository root. Confirm 25 clients per node via the aggregate gate logs. The sampler reports instantaneous CPU, heap, queue depth and active/waiting database connections every five seconds. It is off by default.
+4. Bound clock offset during the run. Capture host milliseconds immediately before and after a local database query for UNIX_TIMESTAMP(NOW(6))*1000. Subtract the second host timestamp from the database result for the lower bound and the first for the upper bound. Repeat samples close together and use the tightest valid interval, allowing for millisecond rounding. Recheck during the run. Set CLOCK_BOUND_MS in advance and verify samples support it. A negative latency outside the bound, any missing delivery or a maximum plus uncertainty ≥1 s invalidates the result.
+5. From the root use `powershell.exe -NoProfile -File tests/ws/Run-FaultGate.ps1` for the separate scratch project on 9080–9082, 13309 and 16380. It requires Docker Compose with !override support. This starts scheduler-disabled nodes and an isolated writer from the same packaged JAR using a test-only launcher class. It terminates only the child at transaction synchronization barriers, then races 20 admin requests. Accelerated fixtures exercise [HTTP and all nine socket events](../tests/ws/contracts.mjs), [reconnect](../tests/ws/replay.mjs), failover and stress. The test database uses tmpfs. The runner stops the project after the checks.
+
+BackpressureTest deterministically blocks a session writer instead of relying on OS socket buffers to fill. It preserves the 200 ms poll and repeated hints, fills 512 slots and verifies 1013 on overflow while a healthy peer receives through frame 514. PushHttpTest checks HTTP success and ownership with a fake provider. These are backend tests only.
+
+## Phase 5 local integration (earlier baseline)
+
+Run the full Maven suite with the temporary schema steps below and the normal developer MySQL and Redis services up. Use [the two-node overlay](DEPLOYMENT.md) on a separate database for load and fault checks. These commands require Node 22 or newer and the repository root. They create synthetic data. The demo must run in MOCK mode.
+
+```powershell
+node tests/ws/cross-node.mjs
+node tests/ws/load.mjs 50 600 60
+node tests/ws/load.mjs 100 35 4
+node tests/ws/load.mjs 200 35 4
+```
+
+The load arguments are client count, measurement seconds and warmup seconds. The harness captures receipt before parsing, validates every client against the HTTP ledger, compares commentary for shared sequences and reports raw latency percentiles. Establish a separate host–database clock bound around SELECT UNIX_TIMESTAMP(NOW(6))*1000 before claiming latency. The short stress runs do not replace the 50-client gate. Cross-node checks use both direct ports for signup, bearer auth, a 20-request prediction race, chat limits, abusive text, Q&A, standings and reconnect.
+
+For failure injection use a separate disposable project named krikbuzz-phase5-check. Give it MYSQL_PORT=13309, REDIS_PORT=16380, GATEWAY_PORT=9080, API_A_PORT=9081, API_B_PORT=9082 and SIMULATION_INTERVAL_MS=500. Set those process variables before starting the overlay and keep them for all tests. With that project ready, run `node tests/ws/recovery.mjs` to kill and restart api-a, stop and restart Redis, verify chat fails closed and compare api-b's contiguous stream with persisted rows. Run separately from steady-state measurements. Stop the disposable project after checks. No removal of volumes is necessary.
+
+## Phase 4 migration and contract checks
+
+Run from backend after [local setup](DEPLOYMENT.md) with the normal MySQL and Redis services healthy. The second Compose project uses only disposable tmpfs on 127.0.0.1:13307. Keep the temporary password out of .env. The test refuses a populated test database. Stop the test container between runs to release the temporary filesystem.
+
+```powershell
+$spec = 'src/test/resources/compose-migrations.yml'
+$env:MIGRATION_TEST_PASSWORD = [guid]::NewGuid().ToString('N')
+try {
+    docker compose -f $spec up -d --wait
+    if ($LASTEXITCODE -ne 0) { throw 'Migration test service unavailable' }
+    .\mvnw.cmd "-Dinfra=true" verify
+    if ($LASTEXITCODE -ne 0) { throw 'Verification failed' }
+} finally {
+    docker compose -f $spec stop
+    Remove-Item Env:MIGRATION_TEST_PASSWORD
+}
+```
+
+MigrationTest requires the temporary environment variable. It runs V1–V2 on an empty schema, verifies rosters and over order, inserts a preservation fixture, races two Flyway instances through V5, validates and repeats with zero pending changes. It checks invalid scoring states, duplicate picks and jobs, extras, event references, leases, highlight counts and budget counters. InfrastructureTest with infra=true uses the development database, applies migrations and checks Redis. SharedContractTest covers wire serialization and the chat-window result without Docker.
+
+## Foundation and future feature checks
+
+Phase 3 checks are implemented in backend/src/test. Run `.\mvnw.cmd test` for isolated test-profile checks or `.\mvnw.cmd "-Dinfra=true" verify` with Compose for local infrastructure. See [progress](PROGRESS.md) for results. See the [Gate B results](progress/1-engine.md) for completed backend checks. Use JUnit 5 and Mockito for units with deterministic draws and clocks. Use real disposable MySQL and Redis with Flyway and two Spring processes for integration. Use mock AI providers for every automated and load run. Force MOCK in routine test profiles, omit real keys and deny external egress. Exercise HYBRID and FULL_AI routing only through injected local fakes with outbound access blocked. Keep any developer-approved manual live demonstration separate from verification. Run `./mvnw.cmd verify` in backend after implementation. Agent 1 supplies tests/ws, combined integration harness and backend gate report. Run frontend commands `npm ci`, `npm test` and `npm run build` only after B and frontend implementation.
 
 ## Ownership and gate evidence
 

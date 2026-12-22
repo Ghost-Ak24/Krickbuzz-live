@@ -1,0 +1,16 @@
+# Isolated verification project only. Requires Docker Compose supporting !override.
+x-fixture: &fixture
+  environment:
+    SIMULATION_ENABLED: ${GATE_SCHEDULE:-false}
+    APP_JOBS_ENABLED: ${GATE_SCHEDULE:-false}
+    VAPID_PUBLIC_KEY: ""
+    VAPID_PRIVATE_KEY: ""
+    VAPID_SUBJECT: ""
+    PUSH_STORAGE_KEY: ""
+services:
+  api-a: *fixture
+  api-b: *fixture
+  mysql:
+    volumes: !override []
+    tmpfs:
+      - /var/lib/mysql
