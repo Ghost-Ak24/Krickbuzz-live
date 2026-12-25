@@ -5,7 +5,7 @@ Scope combines the original project brief and the later developer constraints be
 | ID | Required outcome |
 |---|---|
 | M1 | Signup and login return JWTs. BCrypt passwords, server-enforced FAN and ADMIN. Public signup cannot grant ADMIN. |
-| M2 | Public demo continuously cycles complete India vs Australia T20s with 11 players each. At least one ball per three seconds, weighted local simulation, wickets, runs, wides, no-balls, strike, accurate player and team figures, innings and chase. Persist all balls and archive cycles with ever-increasing sequence. No cricket API. |
+| M2 | Public demo continuously cycles complete India vs Australia T20s with 11 players each. At least one ball per three seconds during active play, with separate over and innings breaks, weighted local simulation, wickets, runs, wides, no-balls, strike, accurate player and team figures, innings and chase. Persist all balls and archive cycles with ever-increasing sequence. No cricket API. |
 | M3 | Every ball reaches at least 50 simultaneous native socket clients within one second. Ordered complete replay from last received sequence before live, without gaps or duplicates. AI cannot delay delivery. |
 | M4 | One prediction per user, cycle, innings and over. Lock on first delivery even if illegal. Buckets 0-5, 6-10, 11+ score 10 exact, 3 adjacent, 0 otherwise exactly once at over end. Live leaderboard. Server transaction enforces both gates. |
 | M5 | Match chat persisted and broadcast after AI approval. Distributed per-user sliding limit five messages per ten seconds. Abuse 422, excess 429, safe failure. |
@@ -24,6 +24,6 @@ Scope combines the original project brief and the later developer constraints be
 - Generate and store 15–20 AI-authored templates per common outcome, substitute verified names and facts and avoid recent repeats. Share one result per delivery across fans. Restrict HYBRID live commentary to configured highlights within budget.
 - The original full-per-ball evaluation expectation remains a scoring risk for cached lines. Report actual live coverage and fallbacks separately.
 
-All rows are in project scope including good-to-haves and bonuses. Required paths and minimum payloads are recorded in the two contract documents. Use React, Vite, Tailwind, Java 21, Spring Boot, Spring Security, JWT, BCrypt, MySQL, Flyway, Spring Data JPA, native WebSockets, Redis, Grok, JUnit, Mockito, integration and socket load tests, Docker Compose and Git. Keep a modular monolith. Exclude STOMP, FastAPI, Kafka, LangChain, LangGraph, vector databases and extra services for application logic.
+All rows are in project scope including good-to-haves and bonuses. Required paths and minimum payloads are recorded in the two contract documents. Use React, Vite, Tailwind, Java 21, Spring Boot, Spring Security, JWT, BCrypt, MySQL, Flyway, Spring Data JPA, native WebSockets, Redis, Groq, JUnit, Mockito, integration and socket load tests, Docker Compose and Git. Keep a modular monolith. Exclude STOMP, FastAPI, Kafka, LangChain, LangGraph, vector databases and extra services for application logic.
 
 Use UTC, MySQL authority, atomic ball and score updates, ordered post-commit publication and durable recovery. Keep secrets private and servers awake. [Testing](TESTING.md) maps each row to evidence. A top-20 finish is an aspiration, never an acceptance claim.

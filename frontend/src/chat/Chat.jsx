@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { MessagesSquare, Send } from "lucide-react";
-export function Chat({ messages, live, user, request, open }) {
+export function Chat({ messages, live, user, request, open, acceptMessage }) {
   const [text, set] = useState(""),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -14,10 +14,11 @@ export function Chat({ messages, live, user, request, open }) {
     wait(true);
     fail("");
     try {
-      await request("chat", { text: text.trim() });
+      const message = await request("chat", { text: text.trim() });
+      acceptMessage(message);
       set("");
       follow.current = true;
-      log.current.scrollTop = log.current.scrollHeight;
+      if (log.current) log.current.scrollTop = log.current.scrollHeight;
     } catch (e) {
       fail(e.message);
     } finally {

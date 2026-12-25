@@ -39,7 +39,7 @@ Notation lists required fields, ? allows null, brackets indicate arrays. Ball is
 | Route | Access and response |
 |---|---|
 | GET /api/ready | Internal 200 or 503 {database:boolean,redis:boolean,simulator:boolean} |
-| GET /api/matches/:id/scorecard?cycle=1 | Public 200 Scorecard. Omit cycle for active snapshot. Archived eligible is null. |
+| GET /api/matches/:id/scorecard?cycle=1 | Public 200 Scorecard. Omit cycle for active snapshot. Eligible is null during play and for archives. The seven-second over break opens the immediately following over only. Innings breaks last 15 seconds, extended if necessary to show the summary for eight seconds. |
 | GET /api/matches/:id/predictions/me | FAN 200 {picks:[Pick]} for current cycle |
 | GET /api/matches/:id/chat?before=101 | Public 200 {messages:[Message]} last 50 before exclusive ID, oldest first. Omit for latest. |
 | GET /api/matches/:id/push/key | Public 200 {publicKey:string} VAPID public key only |

@@ -47,13 +47,27 @@ export function Ask({ request, live, user, open }) {
       <p className="muted">
         Ask about this match using verified scorecard data.
       </p>
-      <button
-        type="button"
-        className="secondary"
-        onClick={() => set("What is the current run rate?")}
-      >
-        What is the current run rate?
-      </button>
+      <div className="grid gap-2">
+        {[
+          "What is the current run rate?",
+          "How much did Rohit Sharma score?",
+          "How many runs can they score at this rate?",
+        ].map((example) => (
+          <button
+            key={example}
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              set(example);
+              show(null);
+              fail("");
+            }}
+          >
+            {example}
+          </button>
+        ))}
+      </div>
       <div className="flex gap-2">
         <input
           aria-label="Question"

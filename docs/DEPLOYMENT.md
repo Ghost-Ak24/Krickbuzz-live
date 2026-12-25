@@ -23,6 +23,10 @@ Keep the existing ignored .env. Only on a fresh checkout run `if (!(Test-Path .e
 
 ## Start and verify
 
+For an explicitly uncapped local HYBRID run, omit the three GROQ_*_DAILY_REQUESTS settings and GROQ_COMMENTARY_SUMMARY_RESERVE, then set AI_UNLIMITED_REQUESTS=true. An explicit daily cap, including zero, takes priority. With this opt-in the daily counter is for measurement only. Without a confirmed match WebSocket on either node the simulator uses templates and local summaries. Background tabs with an open socket count as viewers. Calls already in flight can finish after disconnect. Provider cooldowns and timeouts still apply. A failed commentary request uses a rotating local template. The Commentary notice clears on the next successful AI line. QA and moderation keep their existing unavailable responses.
+
+Start from a fresh PowerShell window for live use. The MOCK overrides below are for development and take precedence over the private file. For the local Groq configuration use a fresh terminal, run docker compose up -d --wait at the root, then run java -jar target-match-ai/live-0.0.1-SNAPSHOT.jar --spring.profiles.active=local from backend. Use npm.cmd run dev from frontend in a second terminal.
+
 ```powershell
 docker compose config --quiet
 docker compose up -d --wait
@@ -67,13 +71,13 @@ docker compose @stack ps
 curl.exe http://127.0.0.1:8080/api/matches
 ```
 
-Allow both JVMs time to start after MySQL is healthy. Nginx on 8080 balances both API and WebSocket traffic. Direct ports 8081 and 8082 support cross-node checks. Only loopback ports are published. The overlay forces MOCK, disables external AI and receives no xAI or push keys. Optional COMPOSE_ADMIN_EMAIL and COMPOSE_ADMIN_PASSWORD are for a private admin fixture. Stop this stack with `docker compose @stack stop` in the same window. Close that window before using normal developer ports again.
+Allow both JVMs time to start after MySQL is healthy. Nginx on 8080 balances both API and WebSocket traffic. Direct ports 8081 and 8082 support cross-node checks. Only loopback ports are published. The overlay forces MOCK, disables external AI and receives no Groq or push keys. Optional COMPOSE_ADMIN_EMAIL and COMPOSE_ADMIN_PASSWORD are for a private admin fixture. Stop this stack with `docker compose @stack stop` in the same window. Close that window before using normal developer ports again.
 
 ## Future deployment and AI activation
 
 - HYBRID is the runtime default. Activate the reviewed versioned catalog once. Verify all nine outcome pools and recent-use exclusions. Keep template generation out of startup and load runs.
-- Before any development call obtain developer approval for client, model, duration, attempt cap and data sent. This includes online template generation. Use private XAI_COMMENTARY_API_KEY, XAI_QA_API_KEY and XAI_MODERATION_API_KEY with corresponding model settings for approved clients only. Never enable MOCK moderation on a public deployment.
-- Set independent daily limits, timeouts and retry ceilings, reserve summary attempts and check current shared usage. Configure AI_LIVE_EVENTS for HYBRID. Set AI_EXTERNAL_ENABLED=true only within the approved scope on both nodes. Verify chat and ask availability before public use. Zero budgets disable the corresponding live calls. Monitor cooldowns and source counts.
+- Before any development call obtain developer approval for client, model, duration, attempt cap and data sent. This includes online template generation. Use private GROQ_COMMENTARY_API_KEY, GROQ_QA_API_KEY and GROQ_MODERATION_API_KEY with corresponding model settings for approved clients only. Never enable MOCK moderation on a public deployment.
+- Set independent daily limits, timeouts and retry ceilings, reserve summary attempts and check current shared usage. Use AI_MODE=HYBRID and AI_LIVE_EVENTS=FOUR,SIX,WICKET for both boundary types and wickets. An existing WICKET-only override still narrows the default. The root .env is private. Set AI_EXTERNAL_ENABLED=true only within the approved scope on both nodes. Check each XAI client has a key, model and positive daily allowance. The commentary allowance must exceed the summary reserve for live delivery lines. Missing provider access yields labelled fallback commentary and HTTP 503 for live QA and moderation. MySQL usage limits still apply. The isolated Compose fixture always uses MOCK.
 - For a separately approved FULL_AI evaluation, budget about 43,200 commentary attempts per 24 hours at a two-second interval before retries and summaries. Prefer a timed window. Record achieved coverage and [evaluation risk](DECISIONS.md). Restore the prior configuration immediately afterward and confirm spending stops when disabled.
 
 ## Always-on release

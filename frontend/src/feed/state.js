@@ -16,6 +16,16 @@ export function combine(card, lines) {
     })),
   };
 }
+// Scheduled HYBRID templates say nothing about Groq availability.
+export function commentaryStatus(previous, recent) {
+  return recent.reduce((latest, { seq, commentary }) => {
+    const source = commentary?.source;
+    if (seq <= (latest?.seq ?? -1) || !["AI", "FALLBACK", "MOCK"].includes(source))
+      return latest;
+    return { seq, fallback: source === "FALLBACK" };
+  }, previous);
+}
+
 export function cached() {
   try {
     return JSON.parse(localStorage.getItem("demo.v1"));

@@ -31,13 +31,14 @@ class RedisHints {
     }
 
     @Bean
-    RedisMessageListenerContainer hints(RedisConnectionFactory connections) {
+    RedisMessageListenerContainer hints(RedisConnectionFactory connections, SocketAudience audience) {
         var listener = new RedisMessageListenerContainer();
         listener.setConnectionFactory(connections);
         // Callbacks only coalesce wakeups. Never create a new platform thread per Redis message.
         listener.setTaskExecutor(Runnable::run);
         listener.setSubscriptionExecutor(new org.springframework.core.task.SimpleAsyncTaskExecutor("redis-hints-"));
         listener.addMessageListener((message, pattern) -> sockets.wake(), new PatternTopic("krikbuzz.*"));
+        audience.subscribe(listener);
         return listener;
     }
 

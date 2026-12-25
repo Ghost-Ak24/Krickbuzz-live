@@ -23,6 +23,8 @@ public class TickService {
     private final OverSettlement settlement;
     private final JobQueue jobs;
     private final int interval;
+    private static final int OVER_BREAK_MS = 7000;
+    private static final int INNINGS_BREAK_MS = 15000;
 
     TickService(JdbcTemplate db, OutcomeSource outcomes, EventWriter events, OverSettlement settlement,
                 JobQueue jobs, @Value("${app.simulation.interval-ms:2000}") int interval) {
@@ -69,6 +71,13 @@ public class TickService {
                     SELECT match_id,?,first_team_id,second_team_id,? FROM cycles WHERE match_id=? AND cycle_no=?
                     """, cycle, now, id, cursor.cycle);
             openInnings(id, cycle, innings, null, now);
+            // Give the new match its own opening prediction window before ball one.
+            db.update("""
+                    UPDATE matches SET cycle_no=?, active_innings=1,
+                        next_due_at=TIMESTAMPADD(MICROSECOND,?,UTC_TIMESTAMP(6)) WHERE id=?
+                    """, cycle, OVER_BREAK_MS * 1000L, id);
+            events.append(new CycleStart(id,cycle,cursor.seq));
+            return new Tick(false,cursor.seq);
         }
         long seq = cursor.seq + 1;
         var active = active(id, cycle, innings, seq);
@@ -89,7 +98,6 @@ public class TickService {
             settlement.settle(new OverSettlement.ClosedOver(id, cycle, innings, active.over,
                     active.overRuns + delivery.total(), seq, ball.inningsEnded(), ball.occurredAt()));
         }
-        if (restart) events.append(new CycleStart(id, cycle, seq));
         if (ball.inningsEnded()) {
             events.append(new InningsEnd(id, cycle, innings, seq, after.runs(), after.wickets()));
             jobs.enqueue(new JobQueue.Key(id, seq, Kind.SUMMARY));
@@ -100,10 +108,11 @@ public class TickService {
                 finish(ball, now);
             }
         }
+        int delay = ball.inningsEnded() ? INNINGS_BREAK_MS : ball.overEnded() ? OVER_BREAK_MS : interval;
         db.update("""
                 UPDATE matches SET cycle_no=?, active_innings=?, last_seq=?,
                     next_due_at=TIMESTAMPADD(MICROSECOND,?,UTC_TIMESTAMP(6)) WHERE id=?
-                """, cycle, innings, seq, interval * 1000L, id);
+                """, cycle, innings, seq, delay * 1000L, id);
         return new Tick(true, seq);
     }
 

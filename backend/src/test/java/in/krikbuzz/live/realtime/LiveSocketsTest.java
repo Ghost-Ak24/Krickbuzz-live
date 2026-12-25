@@ -65,6 +65,8 @@ class LiveSocketsTest {
         try {
             sockets.afterConnectionEstablished(ws);
             assertThat(reading.await(5,TimeUnit.SECONDS)).isTrue();
+            assertThat(sockets.watching("demo")).isTrue();
+            assertThat(sockets.watching("other")).isFalse();
             sockets.wake();
             assertThat(dispatched.await(5,TimeUnit.SECONDS)).isTrue();
             assertThat(output).isEmpty();
@@ -74,6 +76,8 @@ class LiveSocketsTest {
             assertThat(mapper.readTree(output.poll(5,TimeUnit.SECONDS)).path("seq").asLong()).isEqualTo(2);
             sockets.wake();
             assertThat(output.poll(250,TimeUnit.MILLISECONDS)).isNull();
+            sockets.afterConnectionClosed(ws, org.springframework.web.socket.CloseStatus.NORMAL);
+            assertThat(sockets.watching("demo")).isFalse();
         } finally {
             release.countDown();
             sockets.stop();

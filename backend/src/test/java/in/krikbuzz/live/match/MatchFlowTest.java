@@ -67,6 +67,11 @@ class MatchFlowTest {
         var reads = new MatchReads(db, history, json);
         assertThat(reads.current(id).orElseThrow().eligible().over()).isOne();
         for (int seq = 1; seq <= 12; seq++) {
+            if (seq == 12) {
+                db.update("UPDATE matches SET next_due_at=UTC_TIMESTAMP(6) WHERE id=?", id);
+                assertThat(ticks.advance(id)).isEqualTo(new TickService.Tick(false,11));
+                assertThat(reads.current(id).orElseThrow().eligible().over()).isOne();
+            }
             db.update("UPDATE matches SET next_due_at=UTC_TIMESTAMP(6) WHERE id=?", id);
             assertThat(ticks.advance(id)).isEqualTo(new TickService.Tick(true, seq));
             assertThat(ticks.advance(id)).isEqualTo(new TickService.Tick(false, seq));
@@ -81,7 +86,7 @@ class MatchFlowTest {
         assertThat(archive.innings().getLast().target()).isOne();
         var current = reads.current(id).orElseThrow();
         assertThat(current.match().cycle()).isEqualTo(2);
-        assertThat(current.eligible().over()).isEqualTo(2);
+        assertThat(current.eligible()).isNull();
         assertThat(current.innings().getFirst().players().getFirst().ballsFaced()).isOne();
         assertThat(current.innings().getFirst().players().get(17).conceded()).isOne();
         assertThat(reads.annotated(id, null).at("/recent/0/type").asText()).isEqualTo("ball");
@@ -127,6 +132,10 @@ class MatchFlowTest {
         var history = new BallHistory(db, json);
         var reads = new MatchReads(db, history, json);
         for (int seq = 1; seq <= 321; seq++) {
+            if (seq == 321) {
+                db.update("UPDATE matches SET next_due_at=UTC_TIMESTAMP(6) WHERE id=?", id);
+                assertThat(ticks.advance(id)).isEqualTo(new TickService.Tick(false,320));
+            }
             db.update("UPDATE matches SET next_due_at=UTC_TIMESTAMP(6) WHERE id=?", id);
             assertThat(ticks.advance(id)).isEqualTo(new TickService.Tick(true, seq));
         }

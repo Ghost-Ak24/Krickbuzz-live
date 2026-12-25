@@ -58,7 +58,7 @@ export function Account({ live, user, login, logout }) {
         />
       </label>
       {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy || !live}>
+      <button className="primary" disabled={busy || (!signup && !live)}>
         {signup ? "Create account" : "Sign in"}
       </button>
       <button

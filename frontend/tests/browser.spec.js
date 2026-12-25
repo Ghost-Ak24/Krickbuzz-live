@@ -57,8 +57,8 @@ test("keyboard signup, prediction, chat, ask, standings, logout, login and expir
   page: p,
 }) => {
   const email = await signup(p);
-  await expect(button(p, "6-10")).toBeEnabled({ timeout: 12000 });
-  // Start near the beginning of an over on the accelerated fixture.
+  test.setTimeout(75000);
+  // Wait for a fresh break with enough time to submit by keyboard.
   await p.waitForFunction(
     () => {
       const c = JSON.parse(localStorage.getItem("demo.v1")).card;
@@ -67,11 +67,12 @@ test("keyboard signup, prediction, chat, ask, standings, logout, login and expir
         c.eligible &&
         side.wickets < 9 &&
         (!side.target || side.target - side.runs > 36) &&
-        c.recent.at(-1)?.attempt === 1
+        c.recent.at(-1)?.overEnded &&
+        Date.now() - Date.parse(c.recent.at(-1).occurredAt) < 3500
       );
     },
     {},
-    { timeout: 15000 },
+    { timeout: 40000 },
   );
   const pick = p.waitForResponse((r) => r.url().endsWith("/predictions"));
   await press(p, "6-10");
@@ -90,7 +91,7 @@ test("keyboard signup, prediction, chat, ask, standings, logout, login and expir
   await p.keyboard.press("Escape");
   await press(p, "Leaderboard");
   await expect(p.locator(".row")).toContainText(["Tester (you)"], {
-    timeout: 8000,
+    timeout: 20000,
   });
   await press(p, "Tester");
   await press(p, "Sign out");

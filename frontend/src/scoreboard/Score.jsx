@@ -50,6 +50,40 @@ function Ball({ ball }) {
   );
 }
 const rate = (n) => n?.toFixed(2) ?? "–";
+export function InningsBreak({ card, live }) {
+  const last = card.recent.at(-1);
+  if (!last?.inningsEnded) return null;
+  const side = card.innings.find((i) => i.innings === last.innings);
+  if (!side) return null;
+  return (
+    <section className="panel pad mt-5" role="status">
+      <div className="eyebrow accent">
+        {card.match.result || "Innings break"}
+      </div>
+      <h2 className="my-2">{side.battingTeam} innings highlights</h2>
+      {side.highlights?.length === 3 ? (
+        <ol className="grid gap-3 md:grid-cols-3">
+          {side.highlights.map((line, index) => (
+            <li className="flex gap-3 rounded-lg bg-white/5 p-4" key={line}>
+              <strong className="accent">0{index + 1}</strong>
+              {line}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>Preparing three highlights…</p>
+      )}
+      {live && (
+        <p className="muted mt-3">
+          {card.match.result
+            ? "The next match starts shortly."
+            : "The chase starts shortly. Predictions are open for over 1."}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function Hero({ card, live }) {
   const { match, innings, recent } = card;
   const current = innings.at(-1);
@@ -63,7 +97,13 @@ export function Hero({ card, live }) {
           {live && (
             <span className="badge">
               <i />
-              {match.result ? "Final" : "Live"}
+              {match.result
+                ? "Final"
+                : recent.at(-1)?.inningsEnded
+                  ? "Break"
+                  : card.eligible
+                    ? "Picks open"
+                    : "Live"}
             </span>
           )}{" "}
           T20 <span>·</span> Match {match.cycle} <span>·</span>{" "}
@@ -182,7 +222,7 @@ function Figures({ side }) {
     </section>
   );
 }
-export function Feed({ card }) {
+export function Feed({ card, fallback }) {
   const [stats, toggle] = useState(false);
   const side = card.innings.at(-1);
   const name = (id) => side.players.find((p) => p.playerId === id)?.name;
@@ -204,6 +244,15 @@ export function Feed({ card }) {
           .map((i) => <Figures side={i} key={i.innings} />)
       ) : (
         <>
+          {fallback && (
+            <p
+              role="status"
+              className="bg-amber-400/10 text-amber-200 px-5 py-3"
+            >
+              Groq limit reached or service unavailable. Commentary has switched
+              to templates.
+            </p>
+          )}
           {card.innings.flatMap((i) =>
             i.highlights?.length
               ? [

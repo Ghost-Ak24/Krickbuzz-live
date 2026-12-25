@@ -94,6 +94,11 @@ class LiveSockets extends TextWebSocketHandler {
 
     int connected() { return clients.size(); }
 
+    boolean watching(String match) {
+        return clients.values().stream().anyMatch(c -> c.match.equals(match)
+                && !c.closing.get() && c.socket.isOpen());
+    }
+
     int largestBacklog() {
         return clients.values().stream().mapToInt(c -> c.pending.size()).max().orElse(0);
     }

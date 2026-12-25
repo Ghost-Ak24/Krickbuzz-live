@@ -19,15 +19,19 @@ class CommentaryHandler implements JobHandler {
     private final JdbcTemplate db;
     private final Set<Outcome> important;
     private final int recent;
+    private final MatchAudience audience;
 
     CommentaryHandler(ScorecardQuery scores, EventWriter writer, AiGateway ai, JdbcTemplate db,
-                      @Value("${AI_LIVE_EVENTS:WICKET}") Set<Outcome> important,
-                      @Value("${AI_TEMPLATE_RECENT_COUNT:5}") int recent) {
+                      @Value("${AI_LIVE_EVENTS:FOUR,SIX,WICKET}") Set<Outcome> important,
+                      @Value("${AI_TEMPLATE_RECENT_COUNT:5}") int recent, MatchAudience audience) {
+        this.audience = audience;
         this.scores = scores;
         this.writer = writer;
         this.ai = ai;
         this.db = db;
-        this.important = important;
+        var allowed = EnumSet.of(Outcome.FOUR, Outcome.SIX, Outcome.WICKET);
+        allowed.retainAll(important);
+        this.important = Set.copyOf(allowed);
         if (recent < 0 || recent >= 15) throw new IllegalArgumentException("Invalid template exclusion count");
         this.recent = recent;
     }
@@ -42,15 +46,21 @@ class CommentaryHandler implements JobHandler {
         var striker = name(ball.strikerId());
         var bowler = name(ball.bowlerId());
         var patterns = CommentaryCatalog.patterns(ball.outcome());
-        boolean live = ai.mode() == AiGateway.Mode.FULL_AI
+        boolean eligible = ai.mode() == AiGateway.Mode.FULL_AI
                 || (ai.mode() == AiGateway.Mode.HYBRID && important.contains(ball.outcome()));
+        boolean live = eligible && audience.watching(key.matchId());
+        var intros = switch (ball.outcome()) {
+            case FOUR -> List.of("", "Four! ", "To the boundary! ");
+            case SIX -> List.of("", "Six! ", "Over the rope! ");
+            case WICKET -> List.of("", "Bowled! ", "Wicket! ");
+            default -> List.of("", "On this delivery, ", "Here we go. ");
+        };
         // Recovery must not spend more provider attempts on the same job.
         var result = live && claim.attempt() == 1 ? ai.request(AiGateway.Client.COMMENTARY,
-                "Write one cricket commentary line using a supplied intro and ending. "
-                + "Return the line only. Do not add other facts or text.",
-                Map.of("ball",ball,"intros",List.of("","On this delivery, ","Here we go. "),
-                        "endings",patterns.subList(0,3)),false)
-                .filter(line -> List.of("","On this delivery, ","Here we go. ").stream()
+                "Compose one cricket commentary line. Concatenate one exact intro and one exact ending. "
+                + "Keep placeholders unchanged. Return only the line.",
+                Map.of("ball",ball,"intros",intros,"endings",patterns.subList(0,3)),false)
+                .filter(line -> intros.stream()
                         .anyMatch(prefix -> patterns.stream().anyMatch(p -> line.equals(prefix + p))))
                 : Optional.<String>empty();
 
@@ -58,7 +68,14 @@ class CommentaryHandler implements JobHandler {
             Long id = null;
             String pattern = result.orElse(patterns.getFirst());
             Source source = result.isPresent() ? Source.AI : Source.FALLBACK;
-            if (!live) {
+            if (live && result.isEmpty()) {
+                // FALLBACK rows cannot carry template IDs. Rotate under the match lock.
+                long used = db.queryForObject("""
+                        SELECT COUNT(*) FROM commentary
+                        WHERE match_id=? AND outcome=? AND source='FALLBACK'
+                        """, Long.class, key.matchId(), ball.outcome().name());
+                pattern = patterns.get((int)(used % patterns.size()));
+            } else if (!live) {
                 var candidate = next(key, ball.outcome());
                 if (candidate.isPresent() && patterns.contains(candidate.get().pattern())) {
                     pattern = candidate.get().pattern();

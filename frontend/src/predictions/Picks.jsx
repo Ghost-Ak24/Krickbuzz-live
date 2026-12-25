@@ -59,15 +59,18 @@ export function Picks({ card, request, user, live, settlement, open, retry }) {
     <section className="panel pad">
       <h2>
         <Crosshair />
-        Predict the over
+        Predict the next over
       </h2>
       <p className="mt-3 muted">
         {target ? (
           <>
-            How many runs in <strong>over {target.over}</strong>?
+            How many runs in <strong>over {target.over}</strong>? Picks close on
+            the first delivery.
           </>
+        ) : card.match.result ? (
+          "Picks reopen before the next match."
         ) : (
-          "Predictions open next innings."
+          "Picks open at the end of this over."
         )}
       </p>
       <div className="grid grid-cols-3 gap-2 my-4">

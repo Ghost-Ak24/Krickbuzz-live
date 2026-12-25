@@ -58,7 +58,7 @@ class AiRaceTest {
         var slow = new CountDownLatch(4);
         var resume = new CountDownLatch(1);
         var handler = new CommentaryHandler(scores, e -> { committed.add(e); return committed.size(); },
-                model,db,Set.of(Outcome.WICKET),5);
+                model,db,Set.of(Outcome.WICKET),5,id -> true);
         var delayed = new JobHandler() {
             public JobQueue.Kind kind() { return JobQueue.Kind.COMMENTARY; }
             public Completion prepare(Claim claim) {
@@ -127,13 +127,13 @@ class AiRaceTest {
         var env = new MockEnvironment().withProperty("app.ai.mode","HYBRID")
                 .withProperty("AI_EXTERNAL_ENABLED","true");
         for (var client : AiGateway.Client.values()) {
-            env.setProperty("XAI_"+client+"_MODEL",client.name()+"-model");
-            env.setProperty("XAI_"+client+"_API_KEY",client.name()+"-fixture");
-            env.setProperty("XAI_"+client+"_DAILY_REQUESTS",
+            env.setProperty("GROQ_"+client+"_MODEL",client.name()+"-model");
+            env.setProperty("GROQ_"+client+"_API_KEY",client.name()+"-fixture");
+            env.setProperty("GROQ_"+client+"_DAILY_REQUESTS",
                     switch (client) {case QA -> "1"; case COMMENTARY -> "4"; case MODERATION -> "0";});
         }
-        var first = new GrokGateway(env,db,tx,new ObjectMapper(),new SimpleMeterRegistry(),d -> http);
-        var second = new GrokGateway(env,db,tx,new ObjectMapper(),new SimpleMeterRegistry(),d -> http);
+        var first = new GroqGateway(env,db,tx,new ObjectMapper(),new SimpleMeterRegistry(),d -> http);
+        var second = new GroqGateway(env,db,tx,new ObjectMapper(),new SimpleMeterRegistry(),d -> http);
         var go = new CountDownLatch(1);
         try (var pool = Executors.newFixedThreadPool(2)) {
             var requests = List.of(first,second).stream().map(client -> pool.submit(() -> {

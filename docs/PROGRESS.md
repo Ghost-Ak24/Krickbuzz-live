@@ -1,5 +1,15 @@
 # Progress index
 
+## Groq, prediction windows and innings highlights
+
+2026-12-25 · Switched to Groq with the available openai/gpt-oss-20b model. Existing private keys retained under GROQ_* names. The isolated live test verified HTTP 201 for moderated chat, HTTP 200 for a two-player comparison, an AI commentary line and three AI-selected highlights. The first run checked socket presence too early. The passing run waited for ready. All 31 focused local tests passed. Rebuilt backend/target-match-ai and the frontend. Chrome at 390 px showed three highlights and the opening prediction controls using a fixture. No full load rerun. The original uninterrupted cadence target conflicts with the requested breaks.
+
+Over breaks last seven seconds. Only the imminent over accepts picks and its first attempt locks it. A completed innings gets a 15-second break, extended when necessary for eight seconds of summary reading. New cycles open before the first delivery. See [local startup](DEPLOYMENT.md).
+
+## 2026-12-25 · HYBRID commentary and match questions
+
+[Agent 3 verification](progress/3-ai.md) covers the new boundary and wicket routing, scorecard queries, rate projections and browser shortcuts. Use the [current development JAR](../frontend/README.md) for these features. The earlier Gate B binary predates this change.
+
 ## Phase 7 · Frontend integrated
 
 2026-12-22 UTC · React dashboard connected to the approved backend in MOCK mode. Production build, four unit checks and ten Chrome tests passed. [Frontend handoff](progress/frontend.md) lists device checks still open. [Local setup](../frontend/README.md) uses the existing JAR.

@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { merge, nextCursor, combine } from "../src/feed/state.js";
+import { merge, nextCursor, combine, commentaryStatus } from "../src/feed/state.js";
+test("only commentary fallback raises the notice and newer live success clears it", () => {
+  const ball = (seq, source) => ({ seq, commentary: { source } });
+  const normal = commentaryStatus(null, [ball(1, "HYBRID")]);
+  assert.equal(normal, null);
+  const failed = commentaryStatus(normal, [ball(3, "FALLBACK")]);
+  assert.equal(failed.fallback, true);
+  assert.equal(commentaryStatus(failed, [ball(2, "AI"), ball(4, "HYBRID")]), failed);
+  assert.equal(commentaryStatus(failed, [ball(5, "AI")]).fallback, false);
+});
 test("ordered replay drops duplicates and rejects gaps", () => {
   assert.equal([5, 6, 6, 7].reduce(nextCursor, 5), 7);
   assert.throws(() => nextCursor(7, 9));

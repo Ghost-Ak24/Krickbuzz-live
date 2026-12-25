@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import { useMatch } from "./feed/useMatch";
-import { Hero, Feed } from "./scoreboard/Score";
+import { Hero, Feed, InningsBreak } from "./scoreboard/Score";
 import { Account } from "./session/Account";
 import { Picks, Standings } from "./predictions/Picks";
 import { Chat } from "./chat/Chat";
@@ -160,11 +160,12 @@ function App() {
         ) : (
           <>
             <Hero card={card} live={live} />
+            <InningsBreak card={card} live={live} />
             <div className="columns">
               {ranking ? (
                 <Standings board={feed.board} user={user} />
               ) : (
-                <Feed card={card} />
+                <Feed card={card} fallback={feed.commentaryState?.fallback} />
               )}
               <aside key={user?.id}>
                 <Picks
@@ -173,7 +174,11 @@ function App() {
                   settlement={feed.settlement}
                   retry={retry}
                 />
-                <Chat {...actions} messages={feed.messages} />
+                <Chat
+                  {...actions}
+                  messages={feed.messages}
+                  acceptMessage={feed.acceptMessage}
+                />
               </aside>
             </div>
           </>

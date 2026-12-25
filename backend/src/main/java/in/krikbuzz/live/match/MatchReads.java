@@ -113,9 +113,9 @@ public class MatchReads implements ScorecardQuery {
         if (m.status() == Status.LIVE) {
             eligible = db.query("""
                     SELECT over_no FROM match_overs WHERE match_id=? AND cycle_no=? AND innings_no=?
-                    AND started_seq IS NULL ORDER BY over_no LIMIT 1
+                    AND started_seq IS NULL AND over_no=? LIMIT 1
                     """, (rs, n) -> new Target(m.cycle(), m.innings(), rs.getInt(1)),
-                    m.id(), m.cycle(), m.innings()).stream().findFirst().orElse(null);
+                    m.id(), m.cycle(), m.innings(), 1 + innings.getLast().legalBalls()/6).stream().findFirst().orElse(null);
         }
         return new Scorecard(m, m.lastSeq(), innings, history.recent(m.id(), m.cycle()), eligible);
     }

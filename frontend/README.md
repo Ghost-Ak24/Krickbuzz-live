@@ -4,7 +4,7 @@ React 19, Vite 7 and Tailwind 4. Use Node 22.18 or newer in the Node 22 line. Fo
 
 ## Local development
 
-From the repository root, start Docker Desktop and run the following in PowerShell with Java 21 on PATH. Use the [local foundation setup](../docs/DEPLOYMENT.md) for the private environment file. This uses the verified Phase 6 JAR without repeating backend tests.
+From the repository root, start Docker Desktop and run the following in PowerShell with Java 21 on PATH. Use the [local foundation setup](../docs/DEPLOYMENT.md) for the private environment file. Build the current source to include expanded Ask the Match and HYBRID routing.
 
 ```powershell
 docker compose up -d --wait
@@ -12,10 +12,11 @@ $env:AI_MODE = 'MOCK'
 $env:AI_EXTERNAL_ENABLED = 'false'
 $env:CORS_ALLOWED_ORIGINS = 'http://localhost:5173'
 Set-Location backend
-java -jar target-gate/live-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
+.\mvnw.cmd "-Dbuild.dir=target-match-ai" -DskipTests package
+java -jar target-match-ai/live-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-If the ignored JAR is missing, package it from backend with `./mvnw.cmd "-Dbuild.dir=target-gate" -DskipTests package`. Open another terminal at the repository root.
+Skip packaging if this JAR already matches your source. Open another terminal at the repository root.
 
 ```powershell
 Set-Location frontend
@@ -38,13 +39,13 @@ Stop Vite dev and run `npm.cmd run preview` after building. Use a separate brows
 
 ## Isolated browser tests
 
-Use Chrome, Docker Desktop, a built frontend and the Phase 6 JAR. Stop any server on port 5173 first. Run this in a fresh PowerShell terminal from the repository root. This disposable project creates synthetic fans, picks and chat messages. It uses a temporary MySQL filesystem. Never point these checks at a shared database. The runner expects an accelerated simulator.
+Use Chrome, Docker Desktop, a built frontend and the current JAR from the steps above. Stop any server on port 5173 first. Run this in a fresh PowerShell terminal from the repository root. This disposable project creates synthetic fans, picks and chat messages. It uses a temporary MySQL filesystem. Never point these checks at a shared database. The runner expects an accelerated simulator.
 
 ```powershell
 $env:MYSQL_PORT = '13317'
 $env:REDIS_PORT = '16387'
 $env:API_A_PORT = '9181'
-$env:BACKEND_BUILD_DIR = 'target-gate'
+$env:BACKEND_BUILD_DIR = 'target-match-ai'
 $env:MYSQL_DATABASE = 'frontend_test'
 $env:MYSQL_APP_USER = 'frontend_fixture'
 $env:MYSQL_PASSWORD = [guid]::NewGuid().ToString('N')

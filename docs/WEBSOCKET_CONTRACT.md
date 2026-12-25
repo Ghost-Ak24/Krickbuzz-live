@@ -31,7 +31,7 @@ Every frame carries type and matchId. Nested shapes follow [HTTP](API_CONTRACT.m
 | inningsEnd | cycle, innings, throughSeq, runs, wickets | Refresh scorecard. |
 | summary | cycle, innings, throughSeq, highlights:[string], source | Attach to completed innings. |
 | cycleEnd | cycle, throughSeq, result | Preserve final result until new cycle. |
-| cycleStart | cycle, throughSeq | Refresh roster, standings and eligible target on first ball of new cycle. |
+| cycleStart | cycle, throughSeq | Refresh the roster, standings and opening prediction window immediately. The cursor is unchanged until ball one. |
 
 ## Race-free handoff
 

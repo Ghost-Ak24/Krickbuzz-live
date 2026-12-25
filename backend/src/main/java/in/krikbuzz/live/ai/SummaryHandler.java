@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 @Component
 @Profile("!test")
 record SummaryHandler(ScorecardQuery scores, EventWriter events, AiGateway ai,
-                      JdbcTemplate db, ObjectMapper mapper) implements JobHandler {
+                      JdbcTemplate db, ObjectMapper mapper, MatchAudience audience) implements JobHandler {
     public JobQueue.Kind kind() { return JobQueue.Kind.SUMMARY; }
 
     public Completion prepare(Claim claim) {
@@ -31,9 +31,13 @@ record SummaryHandler(ScorecardQuery scores, EventWriter events, AiGateway ai,
         innings.players().stream().filter(p -> p.wickets()>0)
                 .max(Comparator.comparingInt(ScorecardQuery.Figures::wickets))
                 .ifPresent(p -> facts.put("BOWL",p.name()+" took "+p.wickets()+" wickets."));
-        facts.put("EXTRAS","Extras contributed "+innings.extras()+" runs.");
+        int fours = innings.players().stream().mapToInt(ScorecardQuery.Figures::fours).sum();
+        int sixes = innings.players().stream().mapToInt(ScorecardQuery.Figures::sixes).sum();
+        if (fours+sixes>0) facts.put("BOUNDARIES","Boundaries accounted for "+(4*fours+6*sixes)+" runs.");
+        facts.put("EXTRAS","Extras contributed "+innings.extras()+(innings.extras()==1?" run.":" runs."));
         facts.put("LENGTH","The innings lasted "+innings.legalBalls()+" legal balls.");
-        var answer = ai.mode() == AiGateway.Mode.MOCK || claim.attempt() > 1 ? Optional.<String>empty()
+        var answer = ai.mode() == AiGateway.Mode.MOCK || claim.attempt() > 1
+                || !audience.watching(key.matchId()) ? Optional.<String>empty()
                 : ai.request(AiGateway.Client.COMMENTARY, "Select three distinct highlights. Return exactly "
                 + "three supplied IDs separated by commas in importance order.", facts,true);
         var ids = answer.map(s -> Stream.of(s.split(",",-1)).map(String::strip).toList())
@@ -48,6 +52,11 @@ record SummaryHandler(ScorecardQuery scores, EventWriter events, AiGateway ai,
                 throw new IllegalStateException(impossible);
             }
             events.append(new Summary(key.matchId(),ball.cycle(),ball.innings(),ball.seq(),lines,source));
+            // A slow summary still gets a reading window, without delaying later deliveries.
+            db.update("""
+                    UPDATE matches SET next_due_at=GREATEST(next_due_at,TIMESTAMPADD(SECOND,8,UTC_TIMESTAMP(6)))
+                    WHERE id=? AND cycle_no=? AND last_seq=?
+                    """,key.matchId(),ball.cycle(),ball.seq());
         };
     }
 }

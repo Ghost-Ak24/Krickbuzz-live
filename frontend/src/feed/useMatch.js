@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { api } from "../api";
-import { cached, combine, merge, nextCursor } from "./state";
+import { cached, combine, merge, nextCursor, commentaryStatus } from "./state";
 
 export function useMatch() {
   const resume = useRef();
@@ -57,7 +57,16 @@ export function useMatch() {
     }
     function publish(data) {
       const card = combine(data, lines);
-      const next = { card, saved: Date.now() };
+      const previous = cached();
+      const prior =
+        previous?.card?.asOfSeq <= card.asOfSeq
+          ? previous.commentaryState
+          : null;
+      const next = {
+        card,
+        saved: Date.now(),
+        commentaryState: commentaryStatus(prior, card.recent),
+      };
       setSnapshot(next);
       try {
         localStorage.setItem("demo.v1", JSON.stringify(next));
@@ -145,7 +154,16 @@ export function useMatch() {
           if (f.seq >= cursor - 12 && f.seq <= cursor) {
             lines.set(f.seq, f);
             const copy = new Map(lines);
-            setSnapshot((s) => s && { ...s, card: combine(s.card, copy) });
+            setSnapshot(
+              (s) =>
+                s && {
+                  ...s,
+                  card: combine(s.card, copy),
+                  commentaryState: commentaryStatus(s.commentaryState, [
+                    { seq: f.seq, commentary: f },
+                  ]),
+                },
+            );
           }
           break;
         case "chat":
@@ -236,6 +254,7 @@ export function useMatch() {
     live: status === "Live" && !errors.score,
     board,
     messages,
+    acceptMessage: (message) => setMessages((prev) => merge(prev, [message])),
     errors,
     retry,
     settlement,

@@ -1,5 +1,9 @@
 # Phase 7 · Frontend handoff
 
+2026-12-25 · Added an automatic three-highlight innings panel, break-only prediction controls and immediate merge of accepted chat messages by ID. Production build and a 390 px Chrome fixture check passed.
+
+2026-12-25 · Commentary now shows a template fallback notice for FALLBACK lines until a newer AI line or MOCK reset. Scheduled HYBRID templates and late older lines do not toggle the notice. Five Node tests and the production build passed.
+
 2026-12-22 UTC · Codex · [Local and isolated startup](../../frontend/README.md)
 
 Implemented the React/Vite/Tailwind dashboard in frontend/. Feature folders cover scorecard and innings highlights, commentary, account, predictions and rankings, chat, Ask the Match and notifications. The feed uses a single native socket, checks contiguous sequence numbers, backs off on reconnect and refreshes secondary snapshots after ready. The offline snapshot stores the public scorecard and cursor together. No schema, contract or backend changes.

@@ -49,6 +49,7 @@ class PredictionService implements OverSettlement {
                 JOIN innings i USING (match_id, cycle_no, innings_no)
                 JOIN cycles c USING (match_id, cycle_no)
                 WHERE o.match_id=? AND o.cycle_no=? AND o.innings_no=? AND o.started_seq IS NULL
+                  AND o.over_no=1+FLOOR(i.legal_balls/6)
                   AND c.status='LIVE' AND i.ended_at IS NULL
                 """, Integer.class, id, current.cycle(), current.innings());
         if (eligible == null || eligible != request.over()) throw new ResponseStatusException(HttpStatus.CONFLICT);

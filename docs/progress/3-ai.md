@@ -1,5 +1,9 @@
 # Agent 3 · Phase 5
 
+2026-12-25 · Replaced xAI with Groq. Ask sends verified scorecard rows for multi-fact selection. Unknown response keys are refused. GroqSmokeTest is opt-in for a fresh ask_fixture database only. The isolated live check passed for chat, player comparison, commentary and summary after waiting for socket readiness. No continuous live simulator was started.
+
+2026-12-25 · Live commentary and innings summaries now require a confirmed match viewer. Empty rooms use ordinary templates and local summary facts. Rebuilt target-match-ai with MOCK and external AI disabled. AiModuleTest, HybridMatchTest, LiveSocketsTest and SocketAudienceTest passed 27/27 with isolated MySQL and Redis. Remote presence used two Redis listeners in one JVM with a simulated peer socket registry. No live provider traffic.
+
 2026-12-22 13:50 UTC · Codex · 3A and 3B ready for integration review
 
 - Main and test Java packages ai and chat. Added leased jobs, 135 offline Codex templates, commentary, three-fact summaries, grounded questions, independent provider controls and moderated chat. No external provider calls. No migration or shared port edits.
@@ -42,3 +46,12 @@ try {
     Remove-Item Env:AI_TEST_PASSWORD, Env:MIGRATION_TEST_PASSWORD
 }
 ```
+
+## 2026-12-25 · HYBRID and Ask the Match
+
+- HYBRID limits Grok delivery requests to FOUR, SIX and WICKET by default. Configuration may narrow this list. All other outcomes use stored templates. The provider selects validated phrases and the server substitutes verified facts. Local and test runs remain MOCK. No live Grok quality or credit claim.
+- Ask resolves full roster names across innings, handles chase and scorecard questions, computes a conditional 20-over projection from legal balls and reads over, partnership, powerplay and dismissal facts through the scorecard cursor. Added two example questions to the Ask dialog. The API shape is unchanged.
+- Java 21 offline Maven package with `-Dbuild.dir=target-match-ai` and `-Dtest=AiModuleTest,HybridMatchTest` passed 23/23 including all nine outcome routes with local doubles. Initial sandbox Mockito attach failed. The rerun outside the sandbox passed after correcting the fixture column names and roster lookup. Frontend production build passed.
+- Isolated Compose MOCK API, MySQL and Redis exercised authenticated requests. Chrome at 390 px verified all three shortcuts. At sequence 172 Australia had 84 from 47 legal balls. The API returned a 214-run full-length projection, target 194 and 110 needed off 73. Rohit's first-innings 25 from 15 remained available. Stopped krikbuzz-ask25. No external AI or changes to the private environment.
+
+2026-12-25 · Added explicit uncapped opt-in for clients without daily limits, retained usage accounting and provider cooldowns, and rotated FALLBACK commentary templates. Rebuilt target-match-ai. AiModuleTest, HybridMatchTest and AiBudgetTest passed 25/25 with isolated MySQL and fake HTTP. Stopped the fixture. Updated the private local configuration as requested after testing. No live calls or credential changes.
