@@ -16,6 +16,8 @@ build/
 node_modules/
 dist/
 .vite/
+.vercel/
+/krikbuzz-vm.tar.gz
 coverage/
 playwright-report/
 test-results/

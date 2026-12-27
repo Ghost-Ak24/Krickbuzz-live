@@ -58,13 +58,44 @@ class GroqSmokeTest {
         tx.executeWithoutResult(s->finish.persist());
     }
 
-    @Test void check() throws Exception {
+    private void register() throws Exception {
         assertThat(db.queryForObject("SELECT DATABASE()",String.class)).isEqualTo("ask_fixture");
         assertThat(scores.current("demo").orElseThrow().asOfSeq()).isZero();
         var registration=post("auth/signup",json.writeValueAsString(Map.of("email","test@example.org","name","Fan",
                 "password",UUID.randomUUID().toString())));
         assertThat(registration.statusCode()).isEqualTo(201);
         token=json.readTree(registration.body()).path("token").asText();
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named="askSmoke", matches="true")
+    void nextOverAndGreeting() throws Exception {
+        register();
+        String base="matches/demo/";
+        String pick="{\"innings\":1,\"over\":2,\"bucket\":\"6-10\"}";
+        when(outcomes.next()).thenReturn(FOUR,DOT,DOT,DOT,DOT,DOT,WIDE);
+        deliver();
+        assertThat(scores.current("demo").orElseThrow().eligible().over()).isEqualTo(2);
+        assertThat(post(base+"predictions",pick.replace(":2",":3")).statusCode()).isEqualTo(409);
+        assertThat(post(base+"predictions",pick).statusCode()).isEqualTo(201);
+        assertThat(post(base+"predictions",pick).statusCode()).isEqualTo(409);
+        for(int i=1;i<6;i++) deliver();
+        assertThat(scores.current("demo").orElseThrow().eligible().over()).isEqualTo(2);
+        deliver();
+        assertThat(scores.current("demo").orElseThrow().eligible().over()).isEqualTo(3);
+        for (String greeting : List.of("Hi","HELLO!","Hey there","Good evening","Namaste")) {
+            var response=post(base+"ask",json.writeValueAsString(Map.of("question",greeting)));
+            assertThat(json.readTree(response.body()).path("answer").asText()).startsWith("Hi!").contains("live score");
+        }
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM ai_usage WHERE client='QA'",Integer.class)).isZero();
+        var response=post(base+"ask","{\"question\":\"Hey, how are we doing on the scoreboard?\"}");
+        assertThat(json.readTree(response.body()).path("answer").asText()).contains("5/0");
+    }
+
+    @Test
+    @org.junit.jupiter.api.condition.DisabledIfSystemProperty(named="askSmoke", matches="true")
+    void check() throws Exception {
+        register();
         when(outcomes.next()).thenReturn(FOUR, DOT, DOT, DOT, DOT, DOT, WICKET);
         for(int i=0;i<6;i++) deliver();
         assertThat(scores.current("demo").orElseThrow().eligible().over()).isEqualTo(2);

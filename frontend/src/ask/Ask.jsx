@@ -43,35 +43,15 @@ export function Ask({ request, live, user, open }) {
     }
   }
   return (
-    <form className="grid gap-4" onSubmit={submit}>
+    <form className="grid gap-4 ask" onSubmit={submit}>
       <p className="muted">
-        Ask about this match using verified scorecard data.
+        Follow the game in your own words, from live scores and player stats
+        to the chase and projected totals.
       </p>
-      <div className="grid gap-2">
-        {[
-          "What is the current run rate?",
-          "How much did Rohit Sharma score?",
-          "How many runs can they score at this rate?",
-        ].map((example) => (
-          <button
-            key={example}
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => {
-              set(example);
-              show(null);
-              fail("");
-            }}
-          >
-            {example}
-          </button>
-        ))}
-      </div>
       <div className="flex gap-2">
         <input
           aria-label="Question"
-          placeholder="Ask a question…"
+          placeholder="Ask about the match…"
           value={question}
           maxLength="300"
           onChange={(e) => set(e.target.value)}

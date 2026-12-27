@@ -1,5 +1,7 @@
 # Agent 2
 
+2026-12-26 09:24 UTC · Codex · Added opt-in same-origin HttpOnly JWT cookie, session restore and logout. Preserved bearer responses and JWT lifetime. Five JWT and identity checks passed on isolated MySQL/Redis. Chrome verified signup, reload, process restart, logout, login and 30-second test expiry using tests/session.mjs with MOCK. Temporary services stopped. Local app restarted on the existing configuration and verified through the preview proxy.
+
 ## 2026-12-22 13:48 UTC · Codex · Phase 5 · 2A and 2B ready for integration
 
 - Added identity and prediction Java packages and corresponding tests. FAN-only signup, BCrypt 12, HS256 bearer tokens with current DB account checks, optional administrator bootstrap and route authorization. Local profile accepts legacy raw JWT secrets ≥32 bytes. Other runtime profiles require base64 encoding of ≥32 bytes.

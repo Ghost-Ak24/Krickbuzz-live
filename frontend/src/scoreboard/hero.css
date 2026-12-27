@@ -1,0 +1,186 @@
+/* Scoreboard */
+.match-info, .team, .strip, .rates, .rates div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero { color: #f5f6ff; --accent: #c1fa53; --border: #ffffff17; background: #0b0c28; border-color: #b69aff3b; }
+.stage {
+  position: relative;
+  isolation: isolate;
+  padding: 27px 36px;
+  background: linear-gradient(110deg, #171537, #06092c 50%);
+  overflow: hidden;
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 69%;
+  background: url("./cover.webp") right 10% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 21%);
+  z-index: -1;
+}
+.eyebrow, .rates dt {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+.match-info { color: #d9daf4; gap: 13px; }
+.match-info > span:not(.badge) { font-size: 8px; color: #8587ac; }
+.badge {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  background: #ff466727;
+  border: 1px solid #fd668047;
+  color: #ff91a3;
+  border-radius: 7px;
+  padding: 3px 10px;
+}
+i {
+  border-radius: 50%;
+  background: currentColor;
+  width: 7px;
+  height: 7px;
+  color: #ff536b;
+}
+.team {
+  font: 700 39px/1 "Barlow Condensed", sans-serif;
+  gap: 17px;
+  text-transform: uppercase;
+  margin-top: 13px;
+  min-height: 54px;
+}
+.team svg { width: 45px; height: auto; border-radius: 5px; box-shadow: 0 2px 6px #0004; }
+.team span { width: 165px; white-space: nowrap; }
+.team b { font-size: 51px; font-weight: 700; }
+.batting b { color: var(--accent); }
+.team small { white-space: nowrap; font: 550 16px Inter; text-transform: none; color: #ced0ec; }
+.context {
+  margin-top: 18px;
+  color: #e1e3fa;
+  font-size: 15px;
+  font-weight: 550;
+}
+.strip {
+  background: #191a2c;
+  min-height: 62px;
+  padding: 0 36px;
+  gap: 22px;
+  color: #bcc0db;
+  border-top: 1px solid var(--border);
+}
+.rates { margin-left: auto; gap: 0; }
+.rates div { padding-inline: 24px; border-right: 1px solid #ffffff24; }
+.rates div:last-child { padding-right: 0; border: 0; }
+.rates dd { color: white; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ball {
+  border-radius: 50%;
+  background: #2d3045;
+  color: white;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  font-weight: 750;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px #ffffff0e;
+}
+.FOUR { background: #2062d4; }
+.SIX { background: #7636d5; }
+.WICKET { background: #ca224b; }
+.NO_BALL, .WIDE { color: #ffce7a; }
+.DOT { font-size: 21px; }
+
+.compact .stage { padding-block: 18px; }
+.compact .team { display: inline-flex; margin: 12px 32px 0 0; gap: 10px; min-height: 38px; }
+.compact .team span { width: auto; font-size: 26px; }
+.compact .team b { font-size: 32px; }
+.compact .team svg { width: 30px; }
+.compact .team small { font-size: 13px; }
+.compact .context { margin-top: 8px; font-size: 13px; }
+.compact .stage::before { width: 44%; background-position: right 30%; }
+.compact .strip { display: none; }
+
+@container (max-width: 1180px) {
+  .stage::before { width: 67%; mask-image: linear-gradient(90deg, transparent, black 32%); }
+  .team span { width: 145px; }
+  .team { font-size: 35px; gap: 14px; }
+  .team b { font-size: 45px; }
+  .stage, .strip { padding-inline: 25px; }
+}
+@container (max-width: 1000px) {
+  .stage::before { mask-image: linear-gradient(90deg, transparent 4%, black 51%); }
+  .rates div { padding-inline: 14px; }
+  .team { font-size: 31px; gap: 12px; min-height: 44px; }
+  .team span { width: 125px; }
+  .team svg { width: 36px; }
+  .team b { font-size: 40px; }
+  .team small { font-size: 14px; }
+  .compact .team { margin-right: 15px; }
+  .compact .stage::before { width: 35%; }
+}
+@container (max-width: 840px) {
+  .stage { padding: 20px; }
+  .strip { padding: 12px 18px; gap: 12px; flex-wrap: wrap; }
+  .rates div { padding-inline: 10px; gap: 6px; }
+  .rates dt { font-size: 10px; }
+  .rates dd { font-size: 14px; }
+  .team span { width: 110px; }
+  .team { font-size: 27px; gap: 9px; min-height: 38px; }
+  .team b { font-size: 34px; }
+  .team svg { width: 31px; }
+  .stage::before { width: 70%; background-position: 60% top; }
+  .compact .stage::before { opacity: .5; }
+}
+@container (max-width: 680px) {
+  .stage::before { width: 72%; background-position: 55% top; mask-image: linear-gradient(90deg,transparent 14%,black 64%); }
+  .stage { padding: 16px; }
+  .match-info { gap: 7px; }
+  .eyebrow { font-size: 10px; letter-spacing: .7px; }
+  .badge { padding: 3px 7px; }
+  .team { gap: 7px; font-size: 24px; }
+  .team span { width: 94px; }
+  .team b { font-size: 30px; }
+  .team small { font-size: 12px; }
+  .team svg { width: 26px; }
+  .context { margin-top: 15px; font-size: 13px; text-shadow: 0 1px 5px #000; }
+  .strip { display: grid; grid-template-columns: auto 1fr; padding: 12px 16px; }
+  .strip > div { justify-self: end; }
+  .rates { grid-column: 1/-1; width: 100%; border-top: 1px solid var(--border); padding-top: 9px; }
+  .rates div { flex: 1; justify-content: center; padding: 0; }
+  .compact .stage::before { opacity: .28; width: 60%; }
+  .compact .team { display: flex; gap: 8px; margin-top: 6px; min-height: 28px; }
+  .compact .team span { width: 94px; font-size: 22px; }
+  .compact .team b { font-size: 26px; }
+  .compact .team svg { width: 24px; }
+}
+@container (max-width: 540px) {
+  .match-info { width: max-content; background: #0b0b28c9; border-radius: 6px; padding-right: 7px; }
+  .team { margin-top: 10px; min-height: 43px; display: grid; grid-template-columns: 25px 94px auto; grid-template-rows: 29px auto; width: max-content; gap: 0 7px; }
+  .team svg, .team span { grid-row: span 2; }
+  .team small { grid-column: 3; font-size: 11px; text-shadow: 0 1px 3px black; }
+  .team small:only-of-type:nth-child(3) { grid-row: span 2; }
+  .team b { width: fit-content; text-shadow: 0 1px 5px #0b0c28; }
+  .stage::before { width: 75%; background-position: 52% center; mask-image: linear-gradient(90deg, transparent 18%, #0006 37%, black 52%); }
+  .context { margin: 12px -16px -16px; padding: 10px 16px 13px; background: linear-gradient(transparent,#080924eb); }
+  .compact .context { margin-bottom: -18px; }
+  .ball { width: 26px; height: 26px; font-size: 12px; }
+  .strip > div { gap: 5px; }
+  .strip { padding: 10px 13px; gap: 10px; }
+}
+@container (max-width: 370px) {
+  .team { grid-template-columns: 21px 86px auto; font-size: 21px; gap: 0 5px; }
+  .team svg { width: 21px; }
+  .team span { width: 86px; }
+  .team b { font-size: 26px; }
+  .compact .team span { width: 89px; }
+  .rates div { gap: 4px; }
+  .stage::before { background-position: 53% center; }
+}
+@container (max-width: 315px) {
+  .strip .eyebrow { max-width: 52px; }
+}

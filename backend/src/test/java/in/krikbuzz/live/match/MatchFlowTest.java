@@ -86,7 +86,7 @@ class MatchFlowTest {
         assertThat(archive.innings().getLast().target()).isOne();
         var current = reads.current(id).orElseThrow();
         assertThat(current.match().cycle()).isEqualTo(2);
-        assertThat(current.eligible()).isNull();
+        assertThat(current.eligible().over()).isEqualTo(2);
         assertThat(current.innings().getFirst().players().getFirst().ballsFaced()).isOne();
         assertThat(current.innings().getFirst().players().get(17).conceded()).isOne();
         assertThat(reads.annotated(id, null).at("/recent/0/type").asText()).isEqualTo("ball");

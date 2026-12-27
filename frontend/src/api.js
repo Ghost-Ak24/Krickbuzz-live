@@ -1,6 +1,6 @@
 export async function api(
   path,
-  { token, body, method = body ? "POST" : "GET" } = {},
+  { session = false, body, method = body ? "POST" : "GET" } = {},
 ) {
   const url =
     "/api/" + (path.startsWith("auth/") ? path : "matches/demo/" + path);
@@ -8,10 +8,11 @@ export async function api(
   try {
     res = await fetch(url, {
       method,
+      credentials: session ? "same-origin" : "omit",
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
       headers: {
-        ...(token && { Authorization: "Bearer " + token }),
+        ...(session && { "X-Krikbuzz-Session": "1" }),
         ...(body && { "Content-Type": "application/json" }),
       },
       body: JSON.stringify(body),
@@ -24,7 +25,7 @@ export async function api(
   if (!res.ok || !data) {
     const wait = res.headers.get("Retry-After");
     const message =
-      res.status === 401 && token
+      res.status === 401 && session && !path.startsWith("auth/")
         ? "Session expired. Sign in again."
         : data?.error?.message || "Service unavailable. Please retry.";
     throw Object.assign(

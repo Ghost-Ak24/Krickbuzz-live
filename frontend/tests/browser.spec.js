@@ -42,7 +42,7 @@ for (const width of [320, 390, 1280])
       p.evaluate(() =>
         [
           document.documentElement,
-          ...document.querySelectorAll(".team,.team span,article>span,.tabs"),
+          ...document.querySelectorAll(".team,.team span,article>span,.feed-heading"),
         ].every((el) => el.scrollWidth <= el.clientWidth + 1),
       );
     expect(await fits()).toBe(true);
@@ -58,7 +58,7 @@ test("keyboard signup, prediction, chat, ask, standings, logout, login and expir
 }) => {
   const email = await signup(p);
   test.setTimeout(75000);
-  // Wait for a fresh break with enough time to submit by keyboard.
+  // Pick during live play, before the current over has finished.
   await p.waitForFunction(
     () => {
       const c = JSON.parse(localStorage.getItem("demo.v1")).card;
@@ -67,7 +67,8 @@ test("keyboard signup, prediction, chat, ask, standings, logout, login and expir
         c.eligible &&
         side.wickets < 9 &&
         (!side.target || side.target - side.runs > 36) &&
-        c.recent.at(-1)?.overEnded &&
+        c.recent.at(-1)?.attempt === 1 &&
+        c.eligible.over === c.recent.at(-1).over + 1 &&
         Date.now() - Date.parse(c.recent.at(-1).occurredAt) < 3500
       );
     },
@@ -84,6 +85,12 @@ test("keyboard signup, prediction, chat, ask, standings, logout, login and expir
   await p.keyboard.press("Enter");
   await expect(p.getByRole("log")).toContainText(msg);
   await press(p, "Ask the Match");
+  await expect(p.locator("dialog .secondary").filter({ hasText: "?" })).toHaveCount(0);
+  await tab(p, p.getByLabel("Question", { exact: true }));
+  await p.keyboard.type("Hello!");
+  await p.keyboard.press("Enter");
+  await expect(p.locator("dialog [role=status]")).toContainText("Hi!");
+  await p.keyboard.press("Control+a");
   await tab(p, p.getByLabel("Question", { exact: true }));
   await p.keyboard.type("What is the score?");
   await p.keyboard.press("Enter");

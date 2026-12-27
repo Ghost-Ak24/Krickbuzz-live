@@ -1,0 +1,49 @@
+# Deploy from the repository root. MySQL is an external, persistent service.
+services:
+  - type: keyvalue
+    name: krikbuzz-cache
+    region: singapore
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+
+  - type: web
+    name: krikbuzz-api
+    region: singapore
+    plan: free
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: krikbuzz-cache
+          property: connectionString
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        value: "3306"
+      - key: MYSQL_DATABASE
+        value: krikbuzz
+      - key: MYSQL_APP_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AI_MODE
+        value: HYBRID
+      # Add AI_EXTERNAL_ENABLED and the three Groq keys privately when ready.
+      - key: GROQ_COMMENTARY_DAILY_REQUESTS
+        value: "500"
+      - key: GROQ_COMMENTARY_SUMMARY_RESERVE
+        value: "25"
+      - key: GROQ_QA_DAILY_REQUESTS
+        value: "250"
+      - key: GROQ_MODERATION_DAILY_REQUESTS
+        value: "500"

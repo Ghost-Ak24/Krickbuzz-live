@@ -60,6 +60,40 @@ class IdentityIntegrationTest {
     }
 
     @Test
+    void browserSessionRestoresAndClearsWithoutExposingJwt() throws Exception {
+        String credentials = "{\"email\":\"" + UUID.randomUUID() + "@example.org\",\"password\":\"fixture-password\"";
+        var result = mvc.perform(post("/api/auth/signup").header(SessionCookie.HEADER, "1")
+                .contentType(MediaType.APPLICATION_JSON).content(credentials + ",\"name\":\"Player\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.token").doesNotExist())
+                .andExpect(cookie().httpOnly(SessionCookie.NAME, true))
+                .andExpect(cookie().secure(SessionCookie.NAME, true))
+                .andExpect(cookie().path(SessionCookie.NAME, "/api"))
+                .andExpect(cookie().sameSite(SessionCookie.NAME, "Lax")).andReturn();
+        var session = result.getResponse().getCookie(SessionCookie.NAME);
+        assertThat(session.getMaxAge()).isPositive();
+        mvc.perform(get("/api/auth/session").cookie(session).header(SessionCookie.HEADER, "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.user.name").value("Player"))
+                .andExpect(jsonPath("$.token").doesNotExist());
+        mvc.perform(get("/api/matches/demo/predictions/me").cookie(session).header(SessionCookie.HEADER, "1"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/matches/demo/simulate").cookie(session)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/matches/demo/simulate").cookie(session).header(SessionCookie.HEADER, "1"))
+                .andExpect(status().isForbidden());
+        mvc.perform(options("/api/auth/logout").header("Origin", "https://other.example.org")
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", SessionCookie.HEADER)).andExpect(status().isForbidden());
+        session.setValue("invalid");
+        mvc.perform(get("/api/auth/session").cookie(session).header(SessionCookie.HEADER, "1"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/logout").cookie(session).header(SessionCookie.HEADER, "1"))
+                .andExpect(status().isNoContent()).andExpect(cookie().maxAge(SessionCookie.NAME, 0));
+        mvc.perform(post("/api/auth/login").cookie(session).header(SessionCookie.HEADER, "1")
+                .contentType(MediaType.APPLICATION_JSON).content(credentials + "}"))
+                .andExpect(status().isOk()).andExpect(cookie().httpOnly(SessionCookie.NAME, true))
+                .andExpect(jsonPath("$.token").doesNotExist());
+    }
+
+    @Test
     void bootstrapCreatesAdminOnceAndRejectsFanCollision() {
         String email = UUID.randomUUID() + "@example.org";
         var admin = new AccountService(accounts, email, "bootstrap-fixture");

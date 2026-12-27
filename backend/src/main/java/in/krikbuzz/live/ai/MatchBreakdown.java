@@ -18,15 +18,18 @@ record MatchBreakdown(JdbcTemplate db) {
     record Delivery(int over, String outcome, int runs, boolean legal, boolean wicket, String batter, String bowler) {}
 
     String read(String topic, MatchQuestion question, Scorecard card) {
-        var balls = db.query("""
+        return describe(topic,question,deliveries(question.side(),card));
+    }
+
+    List<Delivery> deliveries(Innings side, Scorecard card) {
+        return db.query("""
                 SELECT b.over_no,b.outcome,b.bat_runs+b.extra_runs,b.legal,b.wicket,s.name,p.name
                 FROM balls b JOIN players s ON s.id=b.striker_id JOIN players p ON p.id=b.bowler_id
                 WHERE b.match_id=? AND b.cycle_no=? AND b.innings_no=? AND b.seq<=?
                 ORDER BY b.seq
                 """, (rs,n) -> new Delivery(rs.getInt(1),rs.getString(2),rs.getInt(3),rs.getBoolean(4),
                         rs.getBoolean(5),rs.getString(6),rs.getString(7)),card.match().id(),card.match().cycle(),
-                question.side().innings(),card.asOfSeq());
-        return describe(topic,question,balls);
+                side.innings(),card.asOfSeq());
     }
 
     static String describe(String topic, MatchQuestion question, List<Delivery> balls) {

@@ -1,5 +1,29 @@
 # Progress index
 
+## 2026-12-27 07:32 UTC · Codex · Render backend
+
+Added [Blueprint](../render.yaml), backend Dockerfile and Render profile. Revised [README](../README.md), [Render guide](RENDER.md), deployment and architecture notes. Render schema validation, Docker build, 38 local links, PowerShell syntax and fresh local settings generation passed.
+
+Local 512 MiB container on a custom port with TLS-only MySQL 8.4 and Redis passed all five migrations, readiness, health, signup, cookie restore, mock chat, origin rejection and ordered socket delivery. Repeated startup with the documented database grants and HYBRID with external AI off. All three readiness flags passed. Test containers removed. No live Groq or cloud deployment. Verify public routing, WebSockets and resource limits on Render before launch.
+
+## 2026-12-26 18:50 UTC · Codex · Azure backend guide
+
+Updated [Azure instructions](AZURE.md) for backend-only deployment. Checked archive paths, Central India retail rates, cost arithmetic and syntax of five PowerShell blocks. No provisioning or frontend changes. Confirm region eligibility and estimate before creating the VM. Public TLS and live Azure checks remain pending.
+
+## 2026-12-26 09:50 UTC · Codex · Deployment preparation
+
+Added [Vercel and VM routing](../infra/production/README.md), isolated production Compose, image pins, credential setup and a local TLS rehearsal. Source build, clean archive configuration with synthetic values, 6 frontend tests, 11 viewport checks and the HTTPS browser rehearsal passed. Confirmed ARM64 manifest entries for all five images. On Docker Desktop, two Java nodes behind Caddy served WSS and the Vite-proxied API. Sign-in persisted after browser restart and logout and expiry passed. Foreign origin 403, private endpoints 404, three health responses 200 with one API stopped. Rehearsal stopped. No live Groq, public TLS, Oracle VM, Vercel deployment or real device push verified. Release remains pending.
+
+## 2026-12-26 08:14 UTC · Codex · Wicket alerts and demo
+
+Configured push in the ignored local environment using [the setup helper](../infra/setup-push.mjs). Other settings unchanged. Verified key pairing, repeat-run protection, Java Web Push signing and encryption with a synthetic recipient, and subscription storage round trip offline. Frontend tests passed 5/5 and preview build emitted sw.js. No provider calls. Next check [real device delivery](DEPLOYMENT.md#wicket-alerts) with a consenting fan.
+
+Updated the [README](../README.md), Groq runbook, frontend notes, environment example and [system diagram](ARCHITECTURE.md#system-diagram). Added a [three-minute demo script](DEMO.md). Local documentation links checked. No backend behavior changes or release rehearsal.
+
+## Live picks and Ask greetings
+
+The earliest unstarted over is eligible throughout play and through the break. The first attempt locks it. Ask now has one introduction and answers greetings locally. A single live Groq question following a greeting returned the correct score. All 17 focused backend checks and the frontend production build passed. Browser suite not rerun.
+
 ## Groq, prediction windows and innings highlights
 
 2026-12-25 · Switched to Groq with the available openai/gpt-oss-20b model. Existing private keys retained under GROQ_* names. The isolated live test verified HTTP 201 for moderated chat, HTTP 200 for a two-player comparison, an AI commentary line and three AI-selected highlights. The first run checked socket presence too early. The passing run waited for ready. All 31 focused local tests passed. Rebuilt backend/target-match-ai and the frontend. Chrome at 390 px showed three highlights and the opening prediction controls using a fixture. No full load rerun. The original uninterrupted cadence target conflicts with the requested breaks.

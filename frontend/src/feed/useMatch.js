@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { api } from "../api";
+import { matchSocketUrl } from "./socketUrl";
 import { cached, combine, merge, nextCursor, commentaryStatus } from "./state";
 
 export function useMatch() {
@@ -197,9 +198,7 @@ export function useMatch() {
       if (stopped || !navigator.onLine) return schedule();
       if (cursor === undefined) await refresh(true);
       if (stopped || cursor === undefined || !navigator.onLine || ws) return;
-      const url = new URL("/ws", location.href);
-      url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-      url.search = new URLSearchParams({ matchId: "demo", since: cursor });
+      const url = matchSocketUrl(cursor, location.href, import.meta.env.VITE_BACKEND_ORIGIN);
       const socket = (ws = new WebSocket(url));
       lastSeen = Date.now();
       // Browsers reply to protocol pings automatically. Detect silent stalls too.

@@ -1,5 +1,7 @@
 # Agent 3 · Phase 5
 
+Greeting-only messages use a short local response. Live questions now include innings breakdowns even when phrased differently from the local grammar. The isolated askSmoke test verified five greetings with zero provider calls and one live Groq scoreboard question.
+
 2026-12-25 · Replaced xAI with Groq. Ask sends verified scorecard rows for multi-fact selection. Unknown response keys are refused. GroqSmokeTest is opt-in for a fresh ask_fixture database only. The isolated live check passed for chat, player comparison, commentary and summary after waiting for socket readiness. No continuous live simulator was started.
 
 2026-12-25 · Live commentary and innings summaries now require a confirmed match viewer. Empty rooms use ordinary templates and local summary facts. Rebuilt target-match-ai with MOCK and external AI disabled. AiModuleTest, HybridMatchTest, LiveSocketsTest and SocketAudienceTest passed 27/27 with isolated MySQL and Redis. Remote presence used two Redis listeners in one JVM with a simulated peer socket registry. No live provider traffic.

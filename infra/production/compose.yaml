@@ -1,0 +1,118 @@
+name: krikbuzz-production
+
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: {max-size: "10m", max-file: "3"}
+
+x-backend: &backend
+  <<: *runtime
+  image: krikbuzz-backend:${RELEASE_TAG:-local}
+  depends_on:
+    mysql: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  networks: [data, edge]
+  mem_limit: 1152m
+  stop_grace_period: 35s
+  environment:
+    SPRING_PROFILES_ACTIVE: production
+    MYSQL_HOST: mysql
+    MYSQL_PORT: "3306"
+    MYSQL_DATABASE: krikbuzz
+    MYSQL_APP_USER: krikbuzz
+    MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Missing MySQL password}
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?Missing Redis password}
+    JWT_SECRET: ${JWT_SECRET:?Missing JWT secret}
+    CORS_ALLOWED_ORIGINS: ${FRONTEND_ORIGIN:?Set the canonical Vercel origin}
+    AI_MODE: HYBRID
+    AI_EXTERNAL_ENABLED: "true"
+    AI_LIVE_EVENTS: FOUR,SIX,WICKET
+    AI_UNLIMITED_REQUESTS: "false"
+    GROQ_COMMENTARY_API_KEY: ${GROQ_COMMENTARY_API_KEY:?Missing Groq commentary key}
+    GROQ_QA_API_KEY: ${GROQ_QA_API_KEY:?Missing Groq QA key}
+    GROQ_MODERATION_API_KEY: ${GROQ_MODERATION_API_KEY:?Missing Groq moderation key}
+    GROQ_COMMENTARY_MODEL: ${GROQ_COMMENTARY_MODEL:-openai/gpt-oss-20b}
+    GROQ_QA_MODEL: ${GROQ_QA_MODEL:-openai/gpt-oss-20b}
+    GROQ_MODERATION_MODEL: ${GROQ_MODERATION_MODEL:-openai/gpt-oss-20b}
+    GROQ_COMMENTARY_DAILY_REQUESTS: ${GROQ_COMMENTARY_DAILY_REQUESTS:?Set commentary quota}
+    GROQ_COMMENTARY_SUMMARY_RESERVE: ${GROQ_COMMENTARY_SUMMARY_RESERVE:-0}
+    GROQ_QA_DAILY_REQUESTS: ${GROQ_QA_DAILY_REQUESTS:?Set QA quota}
+    GROQ_MODERATION_DAILY_REQUESTS: ${GROQ_MODERATION_DAILY_REQUESTS:?Set moderation quota}
+    VAPID_SUBJECT: ${VAPID_SUBJECT:?Missing Web Push contact}
+    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?Missing Web Push public key}
+    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?Missing Web Push private key}
+    PUSH_STORAGE_KEY: ${PUSH_STORAGE_KEY:?Missing subscription key}
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/health"]
+    interval: 10s
+    timeout: 4s
+    retries: 8
+    start_period: 60s
+
+services:
+  mysql:
+    <<: *runtime
+    image: mysql:8.4.8@sha256:2952e3be7807f06fc18de50b3ea1a632d5c70d63482ff7d7376fe3aa8999babf
+    networks: [data]
+    mem_limit: 2g
+    environment:
+      MYSQL_DATABASE: krikbuzz
+      MYSQL_USER: krikbuzz
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Missing MySQL password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Missing MySQL root password}
+      TZ: UTC
+    volumes: [mysql-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u krikbuzz krikbuzz -e "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 30s
+  redis:
+    <<: *runtime
+    image: redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    networks: [data]
+    mem_limit: 512m
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Missing Redis password}
+    command: ["sh", "-ec", 'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes']
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api-a:
+    <<: *backend
+    build:
+      context: ../../backend
+      dockerfile: ../infra/production/Dockerfile
+  api-b:
+    <<: *backend
+    pull_policy: never
+  proxy:
+    <<: *runtime
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    networks: [edge]
+    depends_on:
+      api-a: {condition: service_healthy}
+      api-b: {condition: service_healthy}
+    environment:
+      API_HOST: ${API_HOST:?Set the public API hostname}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+networks:
+  edge: {}
+  data: {internal: true}
+volumes:
+  mysql-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

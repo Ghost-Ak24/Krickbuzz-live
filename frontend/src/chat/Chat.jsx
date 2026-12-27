@@ -1,6 +1,15 @@
 import { useState, useRef, useEffect } from "react";
 import { MessagesSquare, Send } from "lucide-react";
-export function Chat({ messages, live, user, request, open, acceptMessage }) {
+export function Chat({
+  messages,
+  live,
+  user,
+  request,
+  open,
+  acceptMessage,
+  expanded,
+  hidden,
+}) {
   const [text, set] = useState(""),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -8,7 +17,7 @@ export function Chat({ messages, live, user, request, open, acceptMessage }) {
   const follow = useRef(true);
   useEffect(() => {
     if (follow.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages]);
+  }, [messages, hidden, expanded]);
   async function send(e) {
     e.preventDefault();
     wait(true);
@@ -26,10 +35,19 @@ export function Chat({ messages, live, user, request, open, acceptMessage }) {
     }
   }
   return (
-    <section className="panel pad">
+    <section
+      className={"panel pad room" + (expanded ? " expanded" : "")}
+      hidden={hidden}
+    >
       <h2>
         <MessagesSquare />
         Fan chat
+        {live && (
+          <span className="room-status">
+            <i />
+            Live
+          </span>
+        )}
       </h2>
       <div
         className="chat"
@@ -42,12 +60,21 @@ export function Chat({ messages, live, user, request, open, acceptMessage }) {
         }
       >
         {!messages.length && (
-          <p className="muted">No messages yet. Start the conversation!</p>
+          <p className="empty">No messages yet. Start the conversation!</p>
         )}
         {messages.map((m) => (
-          <p key={m.id}>
-            <strong>{m.name}</strong> {m.text}
-          </p>
+          <div key={m.id} className="message">
+            <span
+              className="avatar"
+              data-color={m.name.codePointAt(0) % 4}
+              aria-hidden="true"
+            >
+              {Array.from(m.name)[0]}
+            </span>
+            <p>
+              <strong>{m.name}</strong> {m.text}
+            </p>
+          </div>
         ))}
       </div>
       {user ? (

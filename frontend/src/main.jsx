@@ -1,10 +1,16 @@
-import { useState, useRef, useEffect } from "react";
+import { Fragment, useState, useRef, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Bell,
   X,
   Sparkles,
-  Radio,
+  LayoutDashboard,
+  TableProperties,
+  ArrowUpRight,
+  Moon,
+  Sun,
+  Crosshair,
+  MessagesSquare,
   Trophy,
   UserRound,
   WifiOff,
@@ -22,8 +28,21 @@ import "@fontsource/barlow-condensed/latin-700.css";
 import "./style.css";
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker.register("/sw.js");
+const destinations = [
+  ["match", "Match Centre", LayoutDashboard, "Match"],
+  ["stats", "Scorecard", TableProperties, "Scores"],
+  ["predictions", "Predictions", Crosshair, "Predict"],
+  ["ranking", "Leaderboard", Trophy, "Ranks"],
+  ["chat", "Fan chat", MessagesSquare, "Chat"],
+];
+const modalIcons = {
+  Account: UserRound,
+  "Wicket alerts": Bell,
+  "Ask the Match": Sparkles,
+};
 function Modal({ title, close, children }) {
   const dialog = useRef();
+  const Icon = modalIcons[title];
   useEffect(() => {
     dialog.current.showModal();
   }, []);
@@ -38,7 +57,10 @@ function Modal({ title, close, children }) {
     >
       <div className="pad">
         <div className="flex justify-between items-center mb-5">
-          <h2 id="title">{title}</h2>
+          <h2 id="title">
+            <Icon />
+            {title}
+          </h2>
           <button aria-label="Close" onClick={() => dialog.current.close()}>
             <X />
           </button>
@@ -49,12 +71,32 @@ function Modal({ title, close, children }) {
   );
 }
 function App() {
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem("krikbuzz.theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    const theme = dark ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = dark
+      ? "#121421"
+      : "#f6f7fb";
+    try {
+      localStorage.setItem("krikbuzz.theme", theme);
+    } catch {
+      /* session only */
+    }
+  }, [dark]);
   const feed = useMatch();
   const { live, card, status, errors, retry } = feed;
   const active = useRef(null);
+  const revision = useRef(0);
   const [session, set] = useState(null),
     [modal, open] = useState(null),
-    [ranking, rank] = useState(false),
+    [view, setView] = useState("match"),
     [expired, expire] = useState(false),
     [install, prompt] = useState(null);
   useEffect(() => {
@@ -65,7 +107,39 @@ function App() {
     window.addEventListener("beforeinstallprompt", capture);
     return () => window.removeEventListener("beforeinstallprompt", capture);
   }, []);
+  useEffect(() => {
+    async function restore() {
+      const attempt = ++revision.current;
+      try {
+        const restored = await api("auth/session", { session: true });
+        if (
+          attempt !== revision.current ||
+          restored.user.id === active.current?.user.id
+        )
+          return;
+        account(restored);
+      } catch (error) {
+        if (
+          attempt === revision.current &&
+          error.status === 401 &&
+          active.current
+        ) {
+          account(null);
+          expire(true);
+        }
+      }
+    }
+    restore();
+    window.addEventListener("focus", restore);
+    window.addEventListener("online", restore);
+    return () => {
+      revision.current++;
+      window.removeEventListener("focus", restore);
+      window.removeEventListener("online", restore);
+    };
+  }, []);
   function account(s) {
+    revision.current++;
     active.current = s;
     set(s);
     expire(false);
@@ -73,46 +147,84 @@ function App() {
   }
   async function request(path, body, method) {
     try {
-      return await api(path, { body, method, token: session?.token });
+      return await api(path, { body, method, session: true });
     } catch (e) {
       if (e.status === 401 && active.current === session) {
-        active.current = null;
-        set(null);
+        account(null);
         expire(true);
-        open(null);
       }
       throw e;
     }
   }
   const user = session?.user;
   const actions = { open, request, user, live };
+  function navigate(next) {
+    setView(next);
+    window.scrollTo({ top: 0 });
+  }
   return (
     <>
-      <header>
-        <div className="wrap">
-          <button
-            className="logo"
-            aria-label="Krikbuzz home"
-            onClick={() => rank(false)}
-          >
-            <img src="/192.png" alt="" />
-            Krikbuzz<span>Live</span>
-          </button>
-          <nav>
-            <button aria-pressed={!ranking} onClick={() => rank(false)}>
-              <Radio />
-              Match Centre
-            </button>
-            <button aria-pressed={ranking} onClick={() => rank(true)}>
-              <Trophy />
-              Leaderboard
-            </button>
-            <button onClick={() => open("Ask the Match")}>
+      <header className="rail">
+        <button
+          className="logo"
+          aria-label="Krikbuzz home"
+          onClick={() => navigate("match")}
+        >
+          <svg viewBox="0 0 42 40" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M8 4h10l-3 14L29 4h12L23 21l11 15H21l-8-12-3 12H1z"
+            />
+            <path fill="#a2dc34" d="M31 3h10l-7 7H24z" />
+          </svg>
+          Krikbuzz<span>Live</span>
+        </button>
+        <nav aria-label="Match features">
+          {destinations.map(([key, label, Icon, short]) => (
+            <Fragment key={key}>
+              {key === "match" && <span className="rail-label">Match</span>}
+              {key === "predictions" && (
+                <span className="rail-label">Fan zone</span>
+              )}
+              <button
+                aria-label={label}
+                aria-pressed={view === key}
+                onClick={() => navigate(key)}
+              >
+                <Icon />
+                <span>{label}</span>
+                <small>{short}</small>
+              </button>
+            </Fragment>
+          ))}
+        </nav>
+        <button
+          className="ask-button"
+          aria-label="Ask the Match"
+          onClick={() => open("Ask the Match")}
+        >
+          <Sparkles /> <span>Ask the Match</span>
+          <ArrowUpRight />
+          <small>Explore player stats, scores and projections with AI.</small>
+        </button>
+      </header>
+      <main className="wrap">
+        <div className="topbar">
+          <h1>{destinations.find(([key]) => key === view)[1]}</h1>
+          <div className="actions">
+            <button
+              className="ask-mobile"
+              aria-label="Ask the Match"
+              onClick={() => open("Ask the Match")}
+            >
               <Sparkles />
-              Ask the Match
             </button>
-          </nav>
-          <div className="flex items-center gap-3 ml-auto">
+            <button
+              aria-label={dark ? "Use light mode" : "Use dark mode"}
+              onClick={() => setDark(!dark)}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
             {install && (
               <button
                 aria-label="Install app"
@@ -130,7 +242,7 @@ function App() {
             >
               <Bell />
             </button>
-            <button className="primary" onClick={() => open("Account")}>
+            <button className="primary profile" onClick={() => open("Account")}>
               <UserRound />
               <span className="truncate max-w-24">
                 {user?.name || "Sign in"}
@@ -138,8 +250,6 @@ function App() {
             </button>
           </div>
         </div>
-      </header>
-      <main className="wrap">
         {expired && <p role="alert">Session expired. Sign in again.</p>}
         {(!live || Object.values(errors).some(Boolean)) && (
           <div role="status" className="notice">
@@ -159,27 +269,37 @@ function App() {
           </p>
         ) : (
           <>
-            <Hero card={card} live={live} />
+            <Hero card={card} live={live} compact={view !== "match"} />
             <InningsBreak card={card} live={live} />
-            <div className="columns">
-              {ranking ? (
-                <Standings board={feed.board} user={user} />
-              ) : (
-                <Feed card={card} fallback={feed.commentaryState?.fallback} />
-              )}
-              <aside key={user?.id}>
+            <div className={"columns " + view}>
+              <div key={user?.id} className="participate">
                 <Picks
                   {...actions}
+                  expanded={view === "predictions"}
                   card={card}
                   settlement={feed.settlement}
                   retry={retry}
                 />
                 <Chat
                   {...actions}
+                  expanded={view === "chat"}
+                  hidden={view === "predictions"}
                   messages={feed.messages}
                   acceptMessage={feed.acceptMessage}
                 />
-              </aside>
+              </div>
+              {(view === "match" || view === "stats") && (
+                <Feed
+                  card={card}
+                  stats={view === "stats"}
+                  fallback={feed.commentaryState?.fallback}
+                />
+              )}
+              {(view === "ranking" ||
+                view === "predictions" ||
+                view === "chat") && (
+                <Standings board={feed.board} user={user} />
+              )}
             </div>
           </>
         )}

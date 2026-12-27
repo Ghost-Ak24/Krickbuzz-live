@@ -1,0 +1,16 @@
+{$API_HOST} {
+	@public path /api/health /api/auth/* /api/matches /api/matches/* /ws
+	handle @public {
+		reverse_proxy api-a:8080 api-b:8080 {
+			lb_policy round_robin
+			health_uri /api/health
+			health_interval 10s
+			health_timeout 3s
+			fail_duration 10s
+			header_down Cache-Control "private, no-store"
+		}
+	}
+	handle {
+		respond 404
+	}
+}

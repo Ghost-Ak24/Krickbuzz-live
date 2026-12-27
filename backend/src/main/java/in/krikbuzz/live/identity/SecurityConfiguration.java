@@ -53,11 +53,12 @@ class SecurityConfiguration {
         var tokens = services.getIfAvailable();
         if (tokens != null) {
             http.oauth2ResourceServer(server -> server.authenticationEntryPoint(unauthorized)
+                    .bearerTokenResolver(new SessionCookie())
                     .jwt(jwt -> jwt.decoder(tokens.decoder()).jwtAuthenticationConverter(tokens::authenticate)));
         }
         var ipv4 = new IpAddressMatcher("127.0.0.0/8");
         var ipv6 = new IpAddressMatcher("::1");
-        // No cookie, HTTP Basic or session credentials are accepted.
+        // Cookie actions require the non-simple, same-origin SessionCookie.HEADER.
         return http.cors(c -> c.configurationSource(source)).csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
@@ -67,7 +68,8 @@ class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/ready").access((authentication, context) ->
                                 new org.springframework.security.authorization.AuthorizationDecision(
                                         ipv4.matches(context.getRequest()) || ipv6.matches(context.getRequest())))
-                        .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login", "/api/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/session").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/matches/*/simulate").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/matches/*/predictions", "/api/matches/*/chat",
                                 "/api/matches/*/ask", "/api/matches/*/push").hasAnyRole("FAN", "ADMIN")

@@ -8,9 +8,25 @@ export function Account({ live, user, login, logout }) {
     return (
       <>
         <p>Signed in as {user.name}</p>
-        <button className="primary" onClick={logout}>
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setError("");
+            try {
+              await api("auth/logout", { session: true, method: "POST" });
+              logout();
+            } catch (e) {
+              setError(e.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
           Sign out
         </button>
+        {error && <p role="alert">{error}</p>}
       </>
     );
   async function submit(e) {
@@ -21,7 +37,12 @@ export function Account({ live, user, login, logout }) {
     setBusy(true);
     setError("");
     try {
-      login(await api(signup ? "auth/signup" : "auth/login", { body }));
+      login(
+        await api(signup ? "auth/signup" : "auth/login", {
+          body,
+          session: true,
+        }),
+      );
     } catch (e) {
       setError(e.message);
     } finally {

@@ -1,6 +1,5 @@
 import { useState } from "react";
-import Stadium from "./Stadium";
-import { Activity, Radio, Table2 } from "lucide-react";
+import { Radio, Table2, ListFilter, ChevronDown } from "lucide-react";
 function Flag({ india }) {
   return india ? (
     <svg viewBox="0 0 36 24" aria-hidden="true">
@@ -56,7 +55,7 @@ export function InningsBreak({ card, live }) {
   const side = card.innings.find((i) => i.innings === last.innings);
   if (!side) return null;
   return (
-    <section className="panel pad mt-5" role="status">
+    <section className="panel pad recap mt-5" role="status">
       <div className="eyebrow accent">
         {card.match.result || "Innings break"}
       </div>
@@ -84,16 +83,15 @@ export function InningsBreak({ card, live }) {
   );
 }
 
-export function Hero({ card, live }) {
+export function Hero({ card, live, compact }) {
   const { match, innings, recent } = card;
   const current = innings.at(-1);
   const balls = 120 - current.legalBalls,
     needed = current.target - current.runs;
   return (
-    <section className="hero panel">
-      <Stadium />
+    <section className={"hero panel" + (compact ? " compact" : "")}>
       <div className="stage">
-        <div className="flex items-center gap-3 eyebrow">
+        <div className="match-info eyebrow">
           {live && (
             <span className="badge">
               <i />
@@ -101,27 +99,31 @@ export function Hero({ card, live }) {
                 ? "Final"
                 : recent.at(-1)?.inningsEnded
                   ? "Break"
-                  : card.eligible
+                  : card.eligible &&
+                      (!recent.length || recent.at(-1)?.overEnded)
                     ? "Picks open"
                     : "Live"}
             </span>
           )}{" "}
-          T20 <span>·</span> Match {match.cycle} <span>·</span>{" "}
+          T20 <span>•</span> Match {match.cycle} <span>•</span>{" "}
           {current.innings === 1 ? "1st" : "2nd"} innings
         </div>
-        <h1 className="sr-only">India vs Australia</h1>
+        <span className="sr-only">India vs Australia</span>
         {match.teams.map((team) => {
           const side = innings.find((i) => i.battingTeam === team);
           return (
-            <div key={team} className={"team " + (!side ? "waiting" : "")}>
+            <div
+              key={team}
+              className={"team " + (side === current ? "batting" : "")}
+            >
               <Flag india={team === "India"} />
               <span>{team}</span>
               {side ? (
                 <>
-                  <b>
+                  <b key={side.runs + "/" + side.wickets}>
                     {side.runs}/{side.wickets}
                   </b>
-                  <small>({side.overs} ov)</small>
+                  <small>{side.overs} ov</small>
                 </>
               ) : (
                 <small>Yet to bat</small>
@@ -136,12 +138,13 @@ export function Hero({ card, live }) {
           </span>
           {match.result ||
             (current.target
-              ? "Australia need " + needed + " runs from " + balls + " balls"
-              : "India batting first")}{" "}
-          <span>CRR {rate(current.runRate)}</span>
-          {current.target && balls > 0 && !match.result ? (
-            <span>RRR {rate((needed * 6) / balls)}</span>
-          ) : null}
+              ? current.battingTeam +
+                " need " +
+                needed +
+                " runs from " +
+                balls +
+                " balls"
+              : current.battingTeam + " batting first")}
         </p>
       </div>
       <div className="strip">
@@ -152,9 +155,22 @@ export function Hero({ card, live }) {
           ))}
           {!recent.length && "Awaiting first ball"}
         </div>
-        <span className="ml-auto flex gap-2 items-center">
-          <Activity /> {current.extras} extras
-        </span>
+        <dl className="rates">
+          <div>
+            <dt title="Current run rate">CRR</dt>
+            <dd>{rate(current.runRate)}</dd>
+          </div>
+          {current.target && balls > 0 && !match.result ? (
+            <div>
+              <dt title="Required run rate">RRR</dt>
+              <dd>{rate((needed * 6) / balls)}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Extras</dt>
+            <dd>{current.extras}</dd>
+          </div>
+        </dl>
       </div>
     </section>
   );
@@ -222,21 +238,50 @@ function Figures({ side }) {
     </section>
   );
 }
-export function Feed({ card, fallback }) {
-  const [stats, toggle] = useState(false);
+export function Feed({ card, fallback, stats }) {
+  const [filter, setFilter] = useState("All balls");
+  const entries = [...card.recent]
+    .reverse()
+    .filter(
+      (ball) =>
+        filter === "All balls" ||
+        (filter === "Wickets"
+          ? ball.outcome === "WICKET"
+          : ["FOUR", "SIX"].includes(ball.outcome)),
+    );
   const side = card.innings.at(-1);
   const name = (id) => side.players.find((p) => p.playerId === id)?.name;
   return (
     <section className="panel feed">
-      <div className="tabs">
-        <button aria-pressed={!stats} onClick={() => toggle(false)}>
-          <Radio />
-          Commentary
-        </button>
-        <button aria-pressed={stats} onClick={() => toggle(true)}>
-          <Table2 />
-          Scorecard
-        </button>
+      <div className="feed-heading">
+        <h2>
+          {stats ? (
+            <>
+              <Table2 />
+              Innings figures
+            </>
+          ) : (
+            <>
+              <Radio />
+              Commentary
+            </>
+          )}
+        </h2>
+        {!stats && (
+          <label className="filter">
+            <ListFilter aria-hidden="true" />
+            <select
+              aria-label="Filter recent deliveries"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              {["All balls", "Boundaries", "Wickets"].map((label) => (
+                <option key={label}>{label}</option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </label>
+        )}
       </div>
       {stats ? (
         [...card.innings]
@@ -245,10 +290,7 @@ export function Feed({ card, fallback }) {
       ) : (
         <>
           {fallback && (
-            <p
-              role="status"
-              className="bg-amber-400/10 text-amber-200 px-5 py-3"
-            >
+            <p role="status" className="fallback">
               Groq limit reached or service unavailable. Commentary has switched
               to templates.
             </p>
@@ -268,8 +310,17 @@ export function Feed({ card, fallback }) {
           {!card.recent.length && (
             <p className="pad">Waiting for the first ball…</p>
           )}
-          {[...card.recent].reverse().map((b) => (
-            <article key={b.seq}>
+          {!!card.recent.length && !entries.length && (
+            <p className="pad muted">
+              No {filter.toLowerCase()} in the last {card.recent.length}{" "}
+              deliveries.
+            </p>
+          )}
+          {entries.map((b) => (
+            <article
+              key={b.seq}
+              className={b.seq === card.asOfSeq ? "latest" : ""}
+            >
               <span className="muted tabular-nums">
                 {b.over - 1}.
                 {b.legalAfter - (b.over - 1) * 6 + (b.legal ? 0 : 1)}
@@ -278,9 +329,10 @@ export function Feed({ card, fallback }) {
               <div className="grow">
                 <div className="flex justify-between gap-2">
                   <strong>
-                    {name(b.bowlerId)} to {name(b.strikerId)}
+                    {name(b.bowlerId)} <span className="linking">to</span>{" "}
+                    {name(b.strikerId)}
                   </strong>
-                  <b className="muted tabular-nums">
+                  <b className="score-chip tabular-nums">
                     {b.runsAfter}/{b.wicketsAfter}
                   </b>
                 </div>

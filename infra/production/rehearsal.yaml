@@ -1,0 +1,27 @@
+# Use only with a separate Compose project name and the disposable fixture values.
+x-mock: &mock
+  environment:
+    AI_MODE: MOCK
+    AI_EXTERNAL_ENABLED: "false"
+    JWT_TTL_SECONDS: "30"
+    VAPID_PRIVATE_KEY: ""
+    VAPID_PUBLIC_KEY: ""
+    PUSH_STORAGE_KEY: ""
+    VAPID_SUBJECT: ""
+  restart: "no"
+services:
+  api-a: *mock
+  api-b: *mock
+  proxy:
+    ports: !override ["127.0.0.1:25443:443"]
+    restart: "no"
+    environment:
+      API_HOST: localhost
+  mysql:
+    restart: "no"
+    volumes: !override []
+    tmpfs: [/var/lib/mysql]
+  redis:
+    restart: "no"
+    volumes: !override []
+    tmpfs: [/data]

@@ -76,6 +76,7 @@ class JwtService {
     }
 
     JwtDecoder decoder() { return decoder; }
+    int lifetimeSeconds() { return ttl; }
 
     UsernamePasswordAuthenticationToken authenticate(Jwt jwt) {
         long id;
